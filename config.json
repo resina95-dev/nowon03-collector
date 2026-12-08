@@ -1,9 +1,9 @@
 {
-  "route_id": null,
-  "station_ars_ids": [],
-  "targets_verified": false,
+  "route_id": "110900005",
+  "station_ars_ids": ["11283", "08147"],
+  "targets_verified": true,
   "quotas_verified": false,
-  "verification_notes": "Pending official ID responses, account-specific quota confirmation, and GitHub runner tests.",
+  "verification_notes": "IDs verified from Seoul official 서울시버스노선별정류소정보(20261102).xlsx, Data!A284:F284 and A894:F894 (OA-1095, file seq 61; downloaded 2026-12-08). Arrival/position account limits each 1000 confirmed in portal. Station quota and full runner data verification pending.",
   "service_buckets": {
     "bus_arrival": "bus_arrival",
     "bus_position": "bus_position",
