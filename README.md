@@ -26,6 +26,7 @@
 - 기존 `samples/2026-12.jsonl`은 이전 schema 1 증거로 그대로 보존합니다.
 - 새 저장 방식 [실제 러너 시험](https://github.com/resina95-dev/nowon03-collector/actions/runs/48003881741)은 2026-12-08 15:38:29 KST 실행해 성공했습니다. 도착·위치 각각 `ok=1`, API/통신 오류·미확인 각 0이며, 원본 SHA-256 복원과 gzip 파일 커밋을 확인했습니다.
 - 이전 버전 자동 테스트 18개가 로컬 및 [GitHub CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48003688165)에서 통과했습니다. 워크플로 `active`, Repository/Environment 변수 없음도 확인했습니다.
+- 두 창 버전은 테스트 **27개**가 로컬 및 [CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48006332773)에서 통과했습니다. [실제 두 API 시험](https://github.com/resina95-dev/nowon03-collector/actions/runs/48006604391)도 성공했고, schema 3의 `window_id=probe`, 일일 계획 840회, 원본 해시 복원과 gzip 커밋을 확인했습니다. 오전·저녁 전체 시간 창은 가상 시계로 검증했으며 실제 첫 저녁 관측 결과는 아직 없습니다.
 - 일시 중지는 Actions Variable `COLLECTION_DISABLED=true`; 재개는 제거 또는 `false`.
 - 수동 시험은 Actions → Transit collector → Run workflow → `probe` (활성 서비스 각 1회).
 - `discover`는 별도 승인된 노선·정류소 검색 API와 지하철 키가 필요합니다. 일상 운영에는 사용하지 않습니다.
