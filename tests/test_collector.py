@@ -77,6 +77,22 @@ class CollectorTests(unittest.TestCase):
         anchor = Clock(9)()
         self.assertEqual(c.next_slot(anchor, anchor + timedelta(seconds=75), 30), anchor + timedelta(seconds=90))
 
+    def test_bus_discovery_does_not_need_subway_key(self):
+        seen = []
+        def request(target, key, run_id, timeout):
+            seen.append(target.service)
+            return dict(record_type='response', collected_at_kst=c.stamp(c.now()),
+                        body_base64='', error=None)
+        with tempfile.TemporaryDirectory() as directory, patch.dict('os.environ', {
+            'DATA_GO_KR_SERVICE_KEY': 'fake-bus-secret', 'SEOUL_SUBWAY_API_KEY': ''
+        }), patch('collector.os.fsync'):
+            cfg = copy.deepcopy(self.config)
+            cfg['route_id'] = None
+            self.assertEqual(c.collect(cfg, 'discover', directory, request=request, bus_only=True), 0)
+            self.assertCountEqual(seen, ['bus_route', 'bus_station'])
+            with self.assertRaises(ValueError):
+                c.collect(cfg, 'collect', directory, bus_only=True)
+
     def run_simulation(self, clock, fail=False, reflected=False):
         timestamps = []
 

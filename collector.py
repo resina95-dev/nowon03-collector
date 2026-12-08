@@ -189,9 +189,13 @@ def next_slot(anchor, current, interval):
     return anchor + timedelta(seconds=count * interval)
 
 
-def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch):
+def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, bus_only=False):
     global STOP
+    if bus_only and mode == "collect":
+        raise ValueError("Bus-only scope is for preflight tests, not scheduled collection")
     items = targets(config, mode)
+    if bus_only:
+        items = [target for target in items if target.service != "subway"]
     if mode == "collect":
         if config.get("targets_verified") is not True or config.get("quotas_verified") is not True:
             raise ValueError("Verify target IDs and quota scope in config.json before collecting")
@@ -203,7 +207,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch):
     writer = Writer(output, run_id)
     launched = clock()
     start, end = bounds(launched)
-    writer.event("run_start", mode=mode, launched_at_kst=stamp(launched),
+    writer.event("run_start", mode=mode, scope="bus" if bus_only else "all", launched_at_kst=stamp(launched),
                  planned_start_kst=stamp(start), planned_end_kst=stamp(end),
                  intervals_seconds=periods, daily_planned_calls=counts,
                  github_run_id=os.environ.get("GITHUB_RUN_ID"),
@@ -268,7 +272,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["discover", "probe", "collect"])
+    parser.add_argument("mode", choices=["discover", "probe", "collect", "discover-bus", "probe-bus"])
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--output")
     args = parser.parse_args()
@@ -277,7 +281,7 @@ def main():
     try:
         config = json.loads(Path(args.config).read_text())
         directory = args.output or ("data" if args.mode == "collect" else "samples")
-        return collect(config, args.mode, directory)
+        return collect(config, args.mode.removesuffix("-bus"), directory, bus_only=args.mode.endswith("-bus"))
     except (ValueError, KeyError) as exc:
         # Only configuration errors reach this handler, never URLs or responses.
         print(f"Configuration error: {exc}")
