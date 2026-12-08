@@ -117,7 +117,8 @@ def build_url(target, key):
     if target.service == "subway":
         # The API expects the station name without the suffix '역'.
         return f"https://swopenapi.seoul.go.kr/api/subway/{quote(key, safe='')}/json/realtimeStationArrival/0/100/{quote('청구', safe='')}"
-    return "https://ws.bus.go.kr/api/rest/" + target.path + "?" + urlencode({**target.params, "serviceKey": key})
+    # Official bus endpoint; HTTP credential transport explicitly approved by owner.
+    return "http://ws.bus.go.kr/api/rest/" + target.path + "?" + urlencode({**target.params, "serviceKey": key})
 
 
 def secret_in_body(body, keys):
@@ -137,7 +138,7 @@ def fetch(target, key, run_id, timeout=10):
         try:
             result = subprocess.run(
                 ["curl", "--config", "-", "--silent", "--max-time", str(timeout),
-                 "--connect-timeout", str(min(5, timeout)), "--proto", "=https",
+                 "--connect-timeout", str(min(5, timeout)), "--proto", "=http,https",
                  "--output", str(output), "--write-out", "%{http_code}\n%{content_type}"],
                 input=curl_config, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                 timeout=timeout + 1, check=False,
@@ -159,7 +160,7 @@ def fetch(target, key, run_id, timeout=10):
         "collected_at_kst": stamp(started), "received_at_kst": stamp(now()),
         "api_kind": target.name, "service": target.service, "request_params": target.params,
         "http_status": status, "content_type": content_type,
-        "transport_scheme": "https",
+        "transport_scheme": "https" if target.service == "subway" else "http",
         "elapsed_ms": round((time.monotonic() - tick) * 1000), "error": error,
         "body_encoding": "base64", "body_base64": base64.b64encode(body).decode("ascii"),
         "body_bytes": len(body), "body_sha256": hashlib.sha256(body).hexdigest(),
