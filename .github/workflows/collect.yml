@@ -1,0 +1,106 @@
+name: Transit collector
+
+on:
+  schedule:
+    # UTC 23:20 on the previous date = KST 08:20, every day.
+    - cron: '20 23 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'discover: official IDs; probe: one request per configured target'
+        type: choice
+        required: true
+        default: discover
+        options:
+          - discover
+          - probe
+
+permissions:
+  contents: write
+
+concurrency:
+  group: transit-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Enable only after real samples, IDs and quotas have been reviewed.
+    if: github.event_name == 'workflow_dispatch' || vars.COLLECTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 245
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prevent a second scheduled collection on the same KST date
+        id: guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          today = datetime.now(ZoneInfo('Asia/Seoul')).date().isoformat()
+          seen = False
+          path = Path('data') / (today[:7] + '.jsonl')
+          if os.environ['EVENT_NAME'] == 'schedule' and path.exists():
+              with path.open() as source:
+                  for line in source:
+                      row = json.loads(line)  # storage envelope only, never response body
+                      if row.get('record_type') == 'run_start' and row.get('collected_at_kst', '').startswith(today):
+                          seen = True
+                          break
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'skip={str(seen).lower()}\n')
+          print('Already collected today; skipping rerun.' if seen else 'Collection may start.')
+          PY
+      - name: Collect opaque responses
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+          SEOUL_SUBWAY_API_KEY: ${{ secrets.SEOUL_SUBWAY_API_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$EVENT_NAME" = schedule ]; then
+            python collector.py collect
+          else
+            python collector.py "$REQUESTED_MODE"
+          fi
+      - name: Preserve files even if collection or commit fails
+        if: always() && steps.guard.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: transit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            data/*.jsonl
+            samples/*.jsonl
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Commit collected records
+        if: always() && steps.guard.outputs.skip != 'true'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          paths = [p for directory in ('data', 'samples') for p in Path(directory).glob('*.jsonl')]
+          if not paths:
+              raise SystemExit(0)
+          if any(p.stat().st_size >= 100 * 1024 * 1024 for p in paths):
+              raise SystemExit('Monthly file exceeds GitHub limit. Download the saved artifact; storage change required.')
+          subprocess.run(['git', 'add', '--', *map(str, paths)], check=True)
+          if subprocess.run(['git', 'diff', '--cached', '--quiet']).returncode == 0:
+              raise SystemExit(0)
+          subprocess.run(['git', 'config', 'user.name', 'github-actions[bot]'], check=True)
+          subprocess.run(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'], check=True)
+          subprocess.run(['git', 'commit', '-m', 'data: append raw transit observations'], check=True)
+          # Rebase preserves intervening code changes; conflicts fail with artifact retained.
+          subprocess.run(['git', 'pull', '--rebase', 'origin', 'main'], check=True)
+          subprocess.run(['git', 'push', 'origin', 'HEAD:main'], check=True)
+          PY

@@ -1,0 +1,19 @@
+{
+  "route_id": null,
+  "station_ars_ids": [],
+  "targets_verified": false,
+  "quotas_verified": false,
+  "verification_notes": "Pending official ID responses, account-specific quota confirmation, and GitHub runner tests.",
+  "service_buckets": {
+    "bus_arrival": "bus_arrival",
+    "bus_position": "bus_position",
+    "bus_station": "bus_station",
+    "subway": "subway"
+  },
+  "quota_buckets": {
+    "bus_arrival": {"daily_limit": null, "reserve": 20},
+    "bus_position": {"daily_limit": null, "reserve": 20},
+    "bus_station": {"daily_limit": null, "reserve": 20},
+    "subway": {"daily_limit": 1000, "reserve": 20}
+  }
+}
