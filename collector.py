@@ -51,6 +51,13 @@ def targets(config, mode):
     route = config.get("route_id")
     stops = config.get("station_ars_ids", [])
     result = []
+    if mode == "auth":
+        # Deliberately omit route ID: this checks the authentication response only.
+        # A parameter error is not a successful Nowon 03 observation.
+        return [
+            Target("arrival_auth_check", "bus_arrival", "arrive/getArrInfoByRouteAll", {}),
+            Target("position_auth_check", "bus_position", "buspos/getBusPosByRtid", {}),
+        ]
     if mode == "discover":
         result = [
             Target("route_search", "bus_route", "busRouteInfo/getBusRouteList", {"strSrch": "노원03"}),
@@ -274,7 +281,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["discover", "probe", "collect", "discover-bus", "probe-bus"])
+    parser.add_argument("mode", choices=["discover", "probe", "collect", "discover-bus", "probe-bus", "auth-bus"])
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--output")
     args = parser.parse_args()

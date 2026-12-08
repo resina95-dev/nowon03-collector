@@ -16,6 +16,7 @@ on:
           - probe
           - discover-bus
           - probe-bus
+          - auth-bus
 
 permissions:
   contents: write

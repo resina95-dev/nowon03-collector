@@ -77,6 +77,11 @@ class CollectorTests(unittest.TestCase):
         anchor = Clock(9)()
         self.assertEqual(c.next_slot(anchor, anchor + timedelta(seconds=75), 30), anchor + timedelta(seconds=90))
 
+    def test_auth_check_uses_approved_endpoints_without_guessing_route(self):
+        items = c.targets({}, 'auth')
+        self.assertCountEqual([t.service for t in items], ['bus_arrival', 'bus_position'])
+        self.assertTrue(all(t.params == {} for t in items))
+
     def test_bus_discovery_does_not_need_subway_key(self):
         seen = []
         def request(target, key, run_id, timeout):
