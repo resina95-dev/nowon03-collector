@@ -159,6 +159,7 @@ def fetch(target, key, run_id, timeout=10):
         "collected_at_kst": stamp(started), "received_at_kst": stamp(now()),
         "api_kind": target.name, "service": target.service, "request_params": target.params,
         "http_status": status, "content_type": content_type,
+        "transport_scheme": "https",
         "elapsed_ms": round((time.monotonic() - tick) * 1000), "error": error,
         "body_encoding": "base64", "body_base64": base64.b64encode(body).decode("ascii"),
         "body_bytes": len(body), "body_sha256": hashlib.sha256(body).hexdigest(),

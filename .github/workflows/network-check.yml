@@ -1,0 +1,36 @@
+name: Network check without credentials
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/network-check.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare documented HTTP and HTTPS without any API key
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, subprocess, tempfile
+          from pathlib import Path
+          paths = ['arrive/getArrInfoByRouteAll', 'buspos/getBusPosByRtid',
+                   'stationinfo/getStationByUid', 'busRouteInfo/getBusRouteList']
+          def check(task):
+              scheme, path = task
+              url = f'{scheme}://ws.bus.go.kr/api/rest/{path}'
+              with tempfile.TemporaryDirectory() as tmp:
+                  body = Path(tmp) / 'body'
+                  result = subprocess.run(['curl', '--silent', '--max-time', '15',
+                      '--connect-timeout', '10', '--output', str(body),
+                      '--write-out', '%{http_code} %{time_connect} %{time_total}', url],
+                      capture_output=True, text=True, timeout=20)
+                  print(json.dumps({'url_without_credentials': url, 'curl_exit': result.returncode,
+                      'http_connect_total': result.stdout,
+                      'response_without_credentials': body.read_text(errors='replace')[:2000] if body.exists() else ''},
+                      ensure_ascii=False), flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+              list(pool.map(check, [(scheme, path) for scheme in ['http', 'https'] for path in paths]))
+          PY

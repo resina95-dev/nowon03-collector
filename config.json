@@ -12,7 +12,7 @@
   },
   "quota_buckets": {
     "bus_arrival": {"daily_limit": 1000, "reserve": 20},
-    "bus_position": {"daily_limit": null, "reserve": 20},
+    "bus_position": {"daily_limit": 1000, "reserve": 20},
     "bus_station": {"daily_limit": null, "reserve": 20},
     "subway": {"daily_limit": 1000, "reserve": 20}
   }
