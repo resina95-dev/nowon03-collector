@@ -1,19 +1,36 @@
 {
   "route_id": "110900005",
-  "station_ars_ids": ["11283", "08147"],
-  "targets_verified": true,
-  "quotas_verified": false,
-  "verification_notes": "IDs verified from Seoul official 서울시버스노선별정류소정보(20261102).xlsx, Data!A284:F284 and A894:F894 (OA-1095, file seq 61; downloaded 2026-12-08). Arrival/position account limits each 1000 confirmed in portal. Station quota and full runner data verification pending.",
+  "station_ars_ids": [
+    "11283",
+    "08147"
+  ],
+  "verification_notes": "2026-12-08: official Seoul route file IDs confirmed against real GitHub runner responses (run 48001043428). Arrival and position limits each 1000/day shown in portal; conservatively plan both together under 1000/day: 720 calls + 20 reserve. Station and subway remain disabled and unverified.",
   "service_buckets": {
-    "bus_arrival": "bus_arrival",
-    "bus_position": "bus_position",
+    "bus_arrival": "core_bus_combined",
+    "bus_position": "core_bus_combined",
     "bus_station": "bus_station",
     "subway": "subway"
   },
   "quota_buckets": {
-    "bus_arrival": {"daily_limit": 1000, "reserve": 20},
-    "bus_position": {"daily_limit": 1000, "reserve": 20},
-    "bus_station": {"daily_limit": null, "reserve": 20},
-    "subway": {"daily_limit": 1000, "reserve": 20}
-  }
+    "bus_station": {
+      "daily_limit": null,
+      "reserve": 20
+    },
+    "subway": {
+      "daily_limit": 1000,
+      "reserve": 20
+    },
+    "core_bus_combined": {
+      "daily_limit": 1000,
+      "reserve": 20
+    }
+  },
+  "enabled_services": [
+    "bus_arrival",
+    "bus_position"
+  ],
+  "verified_services": [
+    "bus_arrival",
+    "bus_position"
+  ]
 }

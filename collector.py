@@ -1,8 +1,8 @@
-"""Collect opaque HTTP response bodies. Never interpret transit payloads."""
+"""Preserve response bodies; inspect only API status for run health counts."""
 from __future__ import annotations
 
 import argparse
-import base64
+import gzip
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, time as day_time, timedelta
@@ -19,6 +19,7 @@ import time
 from urllib.parse import quote, urlencode, unquote
 from uuid import uuid4
 from zoneinfo import ZoneInfo
+import xml.etree.ElementTree as ET
 
 KST = ZoneInfo("Asia/Seoul")
 STOP = False
@@ -66,23 +67,27 @@ def targets(config, mode):
         if route:
             result.append(Target("route_stops", "bus_route", "busRouteInfo/getStaionByRoute", {"busRouteId": route}))
     else:
-        if not isinstance(route, str) or not re.fullmatch(r"\d{9}", route):
+        enabled = config.get("enabled_services", [])
+        allowed = {"bus_arrival", "bus_position", "bus_station", "subway"}
+        if not enabled or len(set(enabled)) != len(enabled) or set(enabled) - allowed:
+            raise ValueError("Configure a nonempty, unique enabled_services list")
+        if set(enabled) & {"bus_arrival", "bus_position"} and (not isinstance(route, str) or not re.fullmatch(r"\d{9}", route)):
             raise ValueError("config.json: route_id must be an officially verified 9-digit ID")
-        if len(stops) != 2 or len(set(stops)) != 2 or any(not isinstance(s, str) or not re.fullmatch(r"\d{5}", s) for s in stops):
+        if "bus_station" in enabled and (len(stops) != 2 or len(set(stops)) != 2 or any(not isinstance(s, str) or not re.fullmatch(r"\d{5}", s) for s in stops)):
             raise ValueError("config.json: station_ars_ids must contain two distinct 5-digit strings")
         result = [
             Target("nowon03_arrival", "bus_arrival", "arrive/getArrInfoByRouteAll", {"busRouteId": route}),
             Target("nowon03_position", "bus_position", "buspos/getBusPosByRtid", {"busRouteId": route}),
             *[Target(f"station_{s}", "bus_station", "stationinfo/getStationByUid", {"arsId": s}) for s in stops],
         ]
-    result.append(Target("cheonggu_arrival", "subway", "realtimeStationArrival", {"station": "청구역"}))
-    return result
+    result.append(Target("cheonggu_arrival", "subway", "realtimeStationArrival", {"station": "청구"}))
+    return result if mode == "discover" else [t for t in result if t.service in enabled]
 
 
 def plan_intervals(items, config):
     """Use confirmed quota buckets; only station/subway may slow to 60s."""
-    buckets = config["quota_buckets"]
     mapping = config["service_buckets"]
+    buckets = {mapping[t.service]: config["quota_buckets"][mapping[t.service]] for t in items}
     periods = {t.name: 30 for t in items}
 
     def usage():
@@ -133,6 +138,41 @@ def secret_in_body(body, keys):
     return any(value.encode() in body for key in keys for value in (key, quote(key, safe="")) if value)
 
 
+def body_fields(raw):
+    """Lossless string storage, including unexpected non-UTF-8 error bodies."""
+    try:
+        body, encoding = raw.decode("utf-8"), "utf-8"
+    except UnicodeDecodeError:
+        body, encoding = raw.decode("latin-1"), "latin-1"
+    return {"body": body, "body_encoding": encoding, "body_bytes": len(raw),
+            "body_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def raw_body(record):
+    return record["body"].encode(record["body_encoding"])
+
+
+def response_health(record):
+    """Count API header results without rewriting or interpreting transit fields."""
+    if record.get("error"):
+        return "transport_error"
+    raw = raw_body(record)
+    try:
+        if raw.lstrip().startswith(b"{"):
+            payload = json.loads(raw)
+            if record.get("service") == "subway":
+                code = payload.get("errorMessage", {}).get("code")
+                return "unknown" if code is None else ("ok" if code == "INFO-000" else "api_error")
+            code = payload.get("msgHeader", {}).get("headerCd")
+        else:
+            if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+                return "unknown"
+            code = ET.fromstring(raw).findtext("./msgHeader/headerCd")
+        return "unknown" if code is None else ("ok" if str(code).strip() == "0" else "api_error")
+    except (ET.ParseError, ValueError, AttributeError, TypeError):
+        return "unknown"
+
+
 def fetch(target, key, run_id, timeout=10):
     started = now()
     tick = time.monotonic()
@@ -169,8 +209,7 @@ def fetch(target, key, run_id, timeout=10):
         "http_status": status, "content_type": content_type,
         "transport_scheme": "https" if target.service == "subway" else "http",
         "elapsed_ms": round((time.monotonic() - tick) * 1000), "error": error,
-        "body_encoding": "base64", "body_base64": base64.b64encode(body).decode("ascii"),
-        "body_bytes": len(body), "body_sha256": hashlib.sha256(body).hexdigest(),
+        **body_fields(body),
     }
     return record
 
@@ -181,10 +220,13 @@ class Writer:
         self.directory.mkdir(parents=True, exist_ok=True)
 
     def write(self, record):
-        record = {"schema_version": 1, "run_id": self.run_id, **record}
-        path = self.directory / (record["collected_at_kst"][:7] + ".jsonl")
-        with path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+        record = {"schema_version": 2, "run_id": self.run_id, **record}
+        path = self.directory / (record["collected_at_kst"][:10] + ".jsonl.gz")
+        line = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+        # Complete gzip member per record: each successful write is recoverable.
+        # Standard gzip readers concatenate these into the original JSONL stream.
+        with path.open("ab") as handle:
+            handle.write(gzip.compress(line, compresslevel=6, mtime=0))
             handle.flush()
             os.fsync(handle.fileno())
 
@@ -206,8 +248,8 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
     if bus_only:
         items = [target for target in items if target.service != "subway"]
     if mode == "collect":
-        if config.get("targets_verified") is not True or config.get("quotas_verified") is not True:
-            raise ValueError("Verify target IDs and quota scope in config.json before collecting")
+        if any(t.service not in config.get("verified_services", []) for t in items):
+            raise ValueError("Verify only the enabled services before collecting")
         periods, counts = plan_intervals(items, config)
     else:
         periods, counts = {t.name: 30 for t in items}, {}
@@ -216,12 +258,13 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
     writer = Writer(output, run_id)
     launched = clock()
     start, end = bounds(launched)
-    writer.event("run_start", mode=mode, scope="bus" if bus_only else "all", launched_at_kst=stamp(launched),
+    writer.event("run_start", mode=mode, scope="configured", enabled_services=sorted(keys), launched_at_kst=stamp(launched),
                  planned_start_kst=stamp(start), planned_end_kst=stamp(end),
                  intervals_seconds=periods, daily_planned_calls=counts,
                  github_run_id=os.environ.get("GITHUB_RUN_ID"),
                  github_run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"))
     reason, failures, calls, total_errors = "completed", 0, 0, 0
+    health_counts = {t.name: dict(ok=0, api_error=0, transport_error=0, unknown=0) for t in items}
     try:
         if mode == "collect":
             while clock() < start and not STOP:
@@ -250,9 +293,10 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                 for future in as_completed(futures):
                     target = futures[future]
                     record = future.result()
-                    raw = base64.b64decode(record["body_base64"])
+                    raw = raw_body(record)
                     if secret_in_body(raw, keys.values()):
-                        record.update(body_base64=None, body_sha256=None, error="secret_reflected_body_withheld")
+                        record.update(body=None, body_sha256=None, error="secret_reflected_body_withheld")
+                    health_counts[target.name][response_health(record)] += 1
                     writer.write(record)
                     calls += 1
                     total_errors += bool(record["error"])
@@ -276,7 +320,8 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
         reason = "unexpected_error"
         raise
     finally:
-        writer.event("run_end", reason=reason, calls=calls, consecutive_failures=failures, transport_errors=total_errors)
+        writer.event("run_end", reason=reason, calls=calls, consecutive_failures=failures,
+                     transport_errors=total_errors, api_response_counts=health_counts)
 
 
 def main():
