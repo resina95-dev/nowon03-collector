@@ -15,6 +15,8 @@
 - 키는 GitHub Actions Secret `DATA_GO_KR_SERVICE_KEY`에 등록됨. 코드·로그에 키를 쓰지 않습니다.
 - 일별 파일: `data/YYYY-MM-DD.jsonl.gz`. 사전 시험: `samples/YYYY-MM-DD.jsonl.gz`.
 - 기존 `samples/2026-12.jsonl`은 이전 schema 1 증거로 그대로 보존합니다.
+- 새 저장 방식 [실제 러너 시험](https://github.com/resina95-dev/nowon03-collector/actions/runs/48003881741)은 2026-12-08 15:38:29 KST 실행해 성공했습니다. 도착·위치 각각 `ok=1`, API/통신 오류·미확인 각 0이며, 원본 SHA-256 복원과 gzip 파일 커밋을 확인했습니다.
+- 자동 테스트 18개가 로컬 및 [GitHub CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48003688165)에서 통과했습니다. 워크플로 `active`, Repository/Environment 변수 없음도 확인했습니다.
 - 일시 중지는 Actions Variable `COLLECTION_DISABLED=true`; 재개는 제거 또는 `false`.
 - 수동 시험은 Actions → Transit collector → Run workflow → `probe` (활성 서비스 각 1회).
 - `discover`는 별도 승인된 노선·정류소 검색 API와 지하철 키가 필요합니다. 일상 운영에는 사용하지 않습니다.
@@ -228,7 +230,8 @@ HTTP 경로 접근은 확인됐지만, 인증 성공이나 노원03 데이터 �
 이 위치 표본에는 `sectOrd=1` 항목이 없었습니다. **도착 API의 ‘출발대기’ 문구는 확인했지만,
 실제로 기점에서 대기 중인 특정 차량이 위치 API에 표시되는지는 확인하지 못했습니다.**
 도착 응답의 차량 ID가 0이므로 이 표본에서 대기 차량을 위치 응답의 특정 차량과 연결할 수 없습니다.
-이는 사전 검증을 위한 원본 검토 기록이며, 수집 코드에는 본문 파싱이나 출발 판정을 넣지 않았습니다.
+이는 사전 검증을 위한 원본 검토 기록입니다. 현재 수집기는 응답 상태 코드만 집계하며,
+차량 ID 대조는 수집 종료 후 별도 검증 파일에서 수행합니다. 출발 판정은 하지 않습니다.
 
 
 ## 로컬 검증
