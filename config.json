@@ -4,7 +4,7 @@
     "11283",
     "08147"
   ],
-  "verification_notes": "2026-12-08: official Seoul route file IDs confirmed against real GitHub runner responses (run 48001043428). Arrival and position limits each 1000/day shown in portal; conservatively plan both together under 1000/day: 720 calls + 20 reserve. Station and subway remain disabled and unverified.",
+  "verification_notes": "2026-12-08: official Seoul route file IDs confirmed against real GitHub runner responses (run 48001043428). Arrival and position limits each 1000/day shown in portal; conservatively plan both together under 1000/day: 840 calls + 20 reserve. Station and subway remain disabled and unverified.",
   "service_buckets": {
     "bus_arrival": "core_bus_combined",
     "bus_position": "core_bus_combined",
@@ -32,5 +32,29 @@
   "verified_services": [
     "bus_arrival",
     "bus_position"
-  ]
+  ],
+  "windows": {
+    "morning": {
+      "schedule_utc": "20 23 * * *",
+      "start_kst": "09:00",
+      "end_kst": "12:00",
+      "intervals_seconds": {
+        "bus_arrival": 60,
+        "bus_position": 60,
+        "bus_station": 60,
+        "subway": 60
+      }
+    },
+    "evening": {
+      "schedule_utc": "20 7 * * *",
+      "start_kst": "17:00",
+      "end_kst": "21:00",
+      "intervals_seconds": {
+        "bus_arrival": 60,
+        "bus_position": 60,
+        "bus_station": 60,
+        "subway": 60
+      }
+    }
+  }
 }

@@ -33,10 +33,10 @@ def stamp(value):
     return value.astimezone(KST).isoformat(timespec="seconds")
 
 
-def bounds(value):
+def bounds(value, window):
     local = value.astimezone(KST)
-    return (datetime.combine(local.date(), day_time(9), KST),
-            datetime.combine(local.date(), day_time(12), KST))
+    return (datetime.combine(local.date(), day_time.fromisoformat(window['start_kst']), KST),
+            datetime.combine(local.date(), day_time.fromisoformat(window['end_kst']), KST))
 
 
 @dataclass(frozen=True)
@@ -84,32 +84,62 @@ def targets(config, mode):
     return result if mode == "discover" else [t for t in result if t.service in enabled]
 
 
-def plan_intervals(items, config):
-    """Use confirmed quota buckets; only station/subway may slow to 60s."""
-    mapping = config["service_buckets"]
-    buckets = {mapping[t.service]: config["quota_buckets"][mapping[t.service]] for t in items}
-    periods = {t.name: 30 for t in items}
+def daily_plan(items, config):
+    """Validate every window, then reject over-budget days before any request."""
+    mapping = config['service_buckets']
+    buckets = {mapping[t.service]: config['quota_buckets'][mapping[t.service]] for t in items}
+    counts = {name: 0 for name in buckets}
+    service_counts = {t.service: 0 for t in items}
+    windows = config.get('windows', {})
+    if not windows:
+        raise ValueError('At least one collection window is required')
+    periods, per_window, spans = {}, {}, []
+    for window_id, window in windows.items():
+        if not re.fullmatch(r'[a-z][a-z0-9_]*', window_id):
+            raise ValueError('Window IDs must be stable lowercase identifiers')
+        if any(not re.fullmatch(r'\d{2}:\d{2}', window.get(k, '')) for k in ('start_kst', 'end_kst')):
+            raise ValueError('Window times must use HH:MM')
+        start, end = bounds(now(), window)
+        if end <= start:
+            raise ValueError('Windows must end after start on the same KST date')
+        spans.append((start, end))
+        seconds = int((end-start).total_seconds())
+        periods[window_id], per_window[window_id] = {}, {}
+        for target in items:
+            interval = window['intervals_seconds'][target.service]
+            if type(interval) is not int or interval <= 0:
+                raise ValueError('Intervals must be positive integer seconds')
+            calls = math.ceil(seconds / interval)
+            periods[window_id][target.name] = interval
+            per_window[window_id][target.name] = calls
+            service_counts[target.service] += calls
+            counts[mapping[target.service]] += calls
+    spans.sort()
+    if any(a[1] > b[0] for a,b in zip(spans, spans[1:])):
+        raise ValueError('Collection windows must not overlap')
+    for name, bucket in buckets.items():
+        limit, reserve = bucket['daily_limit'], bucket.get('reserve', 0)
+        if type(limit) is not int or limit <= 0 or type(reserve) is not int or reserve < 0:
+            raise ValueError('Confirm positive daily quota and nonnegative reserve')
+        if counts[name] + reserve > limit:
+            raise ValueError('Daily planned calls exceed quota including reserve')
+    return dict(intervals_seconds=periods, window_calls=per_window,
+                bucket_calls=counts, service_calls=service_counts)
 
-    def usage():
-        counts = {key: 0 for key in buckets}
-        for t in items:
-            counts[mapping[t.service]] += 10800 // periods[t.name]
-        return counts
 
-    for bucket in buckets.values():
-        if not isinstance(bucket["daily_limit"], int) or bucket["daily_limit"] <= 0:
-            raise ValueError("Confirm every quota bucket's daily_limit before scheduled collection")
-        if not isinstance(bucket.get("reserve", 0), int) or bucket.get("reserve", 0) < 0:
-            raise ValueError("Quota reserve must be nonnegative")
-    counts = usage()
-    exceeded = {key for key, count in counts.items() if count + buckets[key].get("reserve", 0) > buckets[key]["daily_limit"]}
-    for t in items:
-        if mapping[t.service] in exceeded and t.service in ("bus_station", "subway"):
-            periods[t.name] = 60
-    counts = usage()
-    if any(count + buckets[key].get("reserve", 0) > buckets[key]["daily_limit"] for key, count in counts.items()):
-        raise ValueError("Confirmed quota is insufficient even with station/subway at 60 seconds")
-    return periods, counts
+def has_window_run(directory, date, window_id):
+    path = Path(directory) / (date + '.jsonl.gz')
+    if not path.exists():
+        return False
+    with gzip.open(path, 'rt', encoding='utf-8') as source:
+        for line in source:
+            row = json.loads(line)
+            # Legacy daily collections were morning-only; probes live in samples/.
+            if (row.get('record_type') == 'run_start' and row.get('mode') == 'collect'
+                    and row.get('collected_at_kst', '').startswith(date)
+                    and row.get('window_id', 'morning') == window_id):
+                return True
+    return False
 
 
 def key_for(service):
@@ -215,12 +245,13 @@ def fetch(target, key, run_id, timeout=10):
 
 
 class Writer:
-    def __init__(self, directory, run_id):
+    def __init__(self, directory, run_id, window_id="probe"):
         self.directory, self.run_id = Path(directory), run_id
+        self.window_id = window_id
         self.directory.mkdir(parents=True, exist_ok=True)
 
     def write(self, record):
-        record = {"schema_version": 2, "run_id": self.run_id, **record}
+        record = {"schema_version": 3, "run_id": self.run_id, **record, "window_id": self.window_id}
         path = self.directory / (record["collected_at_kst"][:10] + ".jsonl.gz")
         line = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
         # Complete gzip member per record: each successful write is recoverable.
@@ -240,29 +271,38 @@ def next_slot(anchor, current, interval):
     return anchor + timedelta(seconds=count * interval)
 
 
-def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, bus_only=False):
+def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, bus_only=False, window_id=None):
     global STOP
     if bus_only and mode == "collect":
         raise ValueError("Bus-only scope is for preflight tests, not scheduled collection")
     items = targets(config, mode)
     if bus_only:
         items = [target for target in items if target.service != "subway"]
-    if mode == "collect":
-        if any(t.service not in config.get("verified_services", []) for t in items):
-            raise ValueError("Verify only the enabled services before collecting")
-        periods, counts = plan_intervals(items, config)
-    else:
-        periods, counts = {t.name: 30 for t in items}, {}
-    keys = {t.service: key_for(t.service) for t in items}
-    run_id = os.environ.get("GITHUB_RUN_ID", "local") + "-" + str(uuid4())
-    writer = Writer(output, run_id)
     launched = clock()
-    start, end = bounds(launched)
-    writer.event("run_start", mode=mode, scope="configured", enabled_services=sorted(keys), launched_at_kst=stamp(launched),
+    plan = daily_plan(targets(config, 'collect'), config) if mode in ('collect', 'probe') else dict(
+        bucket_calls={}, service_calls={}, window_calls={})
+    if mode == "collect":
+        if window_id not in config['windows']:
+            raise ValueError('Specify a configured window_id for collection')
+        if any(t.service not in config.get('verified_services', []) for t in items):
+            raise ValueError('Verify only the enabled services before collecting')
+        if has_window_run(output, launched.date().isoformat(), window_id):
+            print('This date and collection window already started; skipping duplicate.')
+            return 0
+        periods = plan['intervals_seconds'][window_id]
+        start, end = bounds(launched, config['windows'][window_id])
+    else:
+        window_id = 'probe'
+        periods = {t.name: 60 for t in items}
+        start = end = launched
+    keys = {t.service: key_for(t.service) for t in items}
+    run_id = os.environ.get('GITHUB_RUN_ID', 'local') + '-' + str(uuid4())
+    writer = Writer(output, run_id, window_id)
+    writer.event('run_start', mode=mode, scope='configured', enabled_services=sorted(keys), launched_at_kst=stamp(launched),
                  planned_start_kst=stamp(start), planned_end_kst=stamp(end),
-                 intervals_seconds=periods, daily_planned_calls=counts,
-                 github_run_id=os.environ.get("GITHUB_RUN_ID"),
-                 github_run_attempt=os.environ.get("GITHUB_RUN_ATTEMPT"))
+                 intervals_seconds=periods, daily_planned_calls=plan['bucket_calls'],
+                 daily_calls_by_service=plan['service_calls'], window_planned_calls=plan['window_calls'].get(window_id, {}),
+                 github_run_id=os.environ.get('GITHUB_RUN_ID'), github_run_attempt=os.environ.get('GITHUB_RUN_ATTEMPT'))
     reason, failures, calls, total_errors = "completed", 0, 0, 0
     health_counts = {t.name: dict(ok=0, api_error=0, transport_error=0, unknown=0) for t in items}
     try:
@@ -329,13 +369,14 @@ def main():
     parser.add_argument("mode", choices=["discover", "probe", "collect", "discover-bus", "probe-bus", "auth-bus"])
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--output")
+    parser.add_argument("--window-id")
     args = parser.parse_args()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: globals().__setitem__("STOP", True))
     try:
         config = json.loads(Path(args.config).read_text())
         directory = args.output or ("data" if args.mode == "collect" else "samples")
-        return collect(config, args.mode.removesuffix("-bus"), directory, bus_only=args.mode.endswith("-bus"))
+        return collect(config, args.mode.removesuffix("-bus"), directory, bus_only=args.mode.endswith("-bus"), window_id=args.window_id)
     except (ValueError, KeyError) as exc:
         # Only configuration errors reach this handler, never URLs or responses.
         print(f"Configuration error: {exc}")

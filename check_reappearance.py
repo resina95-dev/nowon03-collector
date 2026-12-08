@@ -81,13 +81,14 @@ def inspect(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--first-only', action='store_true')
+    parser.add_argument('--window-id', default='morning')
     parser.add_argument('--date', default=datetime.now(KST).date().isoformat())
     args = parser.parse_args()
     source = Path('data') / f'{args.date}.jsonl.gz'
     if not source.exists():
         print('No daily collection file yet.')
         return
-    rows = list(read_rows(source))
+    rows = [row for row in read_rows(source) if row.get('window_id', 'morning') == args.window_id]
     summaries = [r['api_response_counts'] for r in rows if r.get('record_type') == 'run_end']
     message = 'API response counts: ' + json.dumps(summaries, ensure_ascii=False)
     print(message)
@@ -97,13 +98,14 @@ def main():
             output.write(message + '\n\n')
     folder = Path('checks')
     if args.first_only and folder.exists():
-        if any(json.loads(p.read_text()).get('status') == 'checked' for p in folder.glob('*.json')):
+        if any((r := json.loads(p.read_text())).get('status') == 'checked' and r.get('window_id', 'morning') == args.window_id for p in folder.glob('*.json')):
             print('First collection evidence check is already saved.')
             return
     report = inspect(rows)
     report['source_file'] = str(source)
+    report['window_id'] = args.window_id
     folder.mkdir(exist_ok=True)
-    destination = folder / f'{args.date}.json'
+    destination = folder / f'{args.date}-{args.window_id}.json'
     destination.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     print(f'Evidence check saved: {destination}; matches={len(report["matches"])}')
 
