@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "window_id": "evening",
+  "status": "insufficient_data",
+  "scope": "All Nowon03 sections; the Bungeobang location has not been mapped to an API section.",
+  "polling_interval_seconds": 60,
+  "position_responses": 0,
+  "failed_responses": 0,
+  "invalid_source_timestamps": 0,
+  "observation_gaps": 0,
+  "timestamp_summary": {
+    "pairs": 0,
+    "states": {},
+    "positive_delta_count": 0,
+    "minimum_positive_seconds": null,
+    "median_positive_seconds": null,
+    "positive_delta_histogram": {}
+  },
+  "timestamp_pairs": [],
+  "same_section_pairs": [],
+  "interpretation": "These are observed dataTm increments under sampled polling, not an identified source refresh period. Same section is not proof of stopping; stopFlag is not used.",
+  "source_file": "data/2026-12-09.jsonl.gz",
+  "report_file": "checks/2026-12-09-evening.json"
+}
