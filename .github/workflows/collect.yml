@@ -19,6 +19,7 @@ on:
           - discover-bus
           - probe-bus
           - auth-bus
+          - smoke
 
 permissions:
   contents: write
@@ -59,6 +60,8 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = schedule ]; then
             python collector.py collect --window-id "$WINDOW_ID"
+          elif [ "$REQUESTED_MODE" = smoke ]; then
+            python -u smoke.py
           else
             python collector.py "$REQUESTED_MODE"
           fi
