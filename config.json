@@ -1,5 +1,18 @@
 {
   "route_id": "110900005",
+  "bungeobang_observation": {
+    "name": "붕어방",
+    "station_id": "110900138",
+    "sect_ords": [13, 29],
+    "mapping_source": "User-specified position sectOrd 13/29; arrival API independently corroborates station stId and staOrd 13/29 in saved samples",
+    "station_evidence": {
+      "source_file": "samples/2026-12-09.jsonl.gz",
+      "collected_at_kst": "2026-12-09T14:23:00+09:00",
+      "body_sha256": "723fc60b1ef96c6434a2545d0afbd92e6d8c416fa0cb726a76716a282a604edd",
+      "arrival_sta_ords": [13, 29],
+      "ars_id": "11935"
+    }
+  },
   "station_ars_ids": [
     "11283",
     "08147"

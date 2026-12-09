@@ -82,9 +82,11 @@ jobs:
       - name: Check first scheduled collection and show API response counts
         if: always() && steps.guard.outputs.mode == 'collect' && steps.guard.outputs.window_id == 'morning' && steps.guard.outputs.skip == 'false'
         run: python check_reappearance.py --first-only --window-id morning
-      - name: Check first evening sequence and source timestamps
+      - name: Check evening Bungeobang episodes and source timestamps
         if: always() && steps.guard.outputs.mode == 'collect' && steps.guard.outputs.window_id == 'evening' && steps.guard.outputs.skip == 'false'
-        run: python check_evening.py --first-only
+        run: python check_evening.py --date "$WINDOW_DATE"
+        env:
+          WINDOW_DATE: ${{ steps.guard.outputs.window_date }}
       - name: Preserve files even if collection or commit fails
         if: always() && steps.guard.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
@@ -95,6 +97,7 @@ jobs:
             samples/*.jsonl*
             checks/*.json
             README.md
+            docs/STATUS.md
           if-no-files-found: ignore
           retention-days: 7
       - name: Commit collected records
@@ -106,6 +109,8 @@ jobs:
           paths = [p for directory in ('data', 'samples', 'checks') for p in Path(directory).glob('*') if p.is_file()]
           if Path('README.md').exists():
               paths.append(Path('README.md'))
+          if Path('docs/STATUS.md').exists():
+              paths.append(Path('docs/STATUS.md'))
           if not paths:
               raise SystemExit(0)
           if any(p.stat().st_size >= 100 * 1024 * 1024 for p in paths):
