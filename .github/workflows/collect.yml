@@ -20,6 +20,16 @@ on:
           - probe-bus
           - auth-bus
           - smoke
+          - collect
+      window_id:
+        description: 'For collect: morning or evening'
+        type: choice
+        default: evening
+        options: [morning, evening]
+      window_date:
+        description: 'For collect: required KST date YYYY-MM-DD'
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -48,6 +58,9 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
+          REQUESTED_MODE: ${{ inputs.mode }}
+          REQUESTED_WINDOW: ${{ inputs.window_id }}
+          REQUESTED_DATE: ${{ inputs.window_date }}
         run: python prepare_run.py
       - name: Collect opaque responses
         if: steps.guard.outputs.skip != 'true'
@@ -55,21 +68,22 @@ jobs:
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
           SEOUL_SUBWAY_API_KEY: ${{ secrets.SEOUL_SUBWAY_API_KEY }}
           EVENT_NAME: ${{ github.event_name }}
-          REQUESTED_MODE: ${{ inputs.mode }}
+          REQUESTED_MODE: ${{ steps.guard.outputs.mode }}
           WINDOW_ID: ${{ steps.guard.outputs.window_id }}
+          WINDOW_DATE: ${{ steps.guard.outputs.window_date }}
         run: |
-          if [ "$EVENT_NAME" = schedule ]; then
-            python collector.py collect --window-id "$WINDOW_ID"
+          if [ "$REQUESTED_MODE" = collect ]; then
+            python -u collector.py collect --window-id "$WINDOW_ID" --window-date "$WINDOW_DATE"
           elif [ "$REQUESTED_MODE" = smoke ]; then
             python -u smoke.py
           else
             python collector.py "$REQUESTED_MODE"
           fi
       - name: Check first scheduled collection and show API response counts
-        if: always() && github.event_name == 'schedule' && steps.guard.outputs.window_id == 'morning' && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.mode == 'collect' && steps.guard.outputs.window_id == 'morning' && steps.guard.outputs.skip == 'false'
         run: python check_reappearance.py --first-only --window-id morning
       - name: Check first evening sequence and source timestamps
-        if: always() && github.event_name == 'schedule' && steps.guard.outputs.window_id == 'evening' && steps.guard.outputs.skip != 'true'
+        if: always() && steps.guard.outputs.mode == 'collect' && steps.guard.outputs.window_id == 'evening' && steps.guard.outputs.skip == 'false'
         run: python check_evening.py --first-only
       - name: Preserve files even if collection or commit fails
         if: always() && steps.guard.outputs.skip != 'true'

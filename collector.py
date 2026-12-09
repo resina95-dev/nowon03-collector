@@ -5,7 +5,7 @@ import argparse
 import gzip
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from datetime import datetime, time as day_time, timedelta
+from datetime import datetime, time as day_time, timedelta, timezone
 import hashlib
 import json
 import math
@@ -37,6 +37,38 @@ def bounds(value, window):
     local = value.astimezone(KST)
     return (datetime.combine(local.date(), day_time.fromisoformat(window['start_kst']), KST),
             datetime.combine(local.date(), day_time.fromisoformat(window['end_kst']), KST))
+
+
+def collection_bounds(launched, window, window_date=None):
+    """Use an explicit date, or the latest configured daily cron occurrence.
+
+    GitHub supplies the cron expression, not its original scheduled date. The
+    latest occurrence is a documented eligibility policy, not event provenance.
+    """
+    if window_date is not None:
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', window_date):
+            raise ValueError('window_date must be YYYY-MM-DD')
+        reference = datetime.fromisoformat(window_date).replace(tzinfo=KST)
+    elif window.get('schedule_utc'):
+        match = re.fullmatch(r'(\d{1,2}) (\d{1,2}) \* \* \*', window['schedule_utc'])
+        if not match:
+            raise ValueError('Date resolution requires a single daily UTC cron')
+        minute, hour = map(int, match.groups())
+        utc = launched.astimezone(timezone.utc)
+        reference = utc.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if reference > utc:
+            reference -= timedelta(days=1)
+    else:
+        reference = launched  # Explicit short diagnostic windows have no cron.
+    return bounds(reference, window)
+
+
+def skip_reason(launched, start, end):
+    if launched >= end:
+        return 'started_after_window'
+    if (start - launched).total_seconds() > 40 * 60:
+        return 'outside_prestart_wait_limit'
+    return None
 
 
 @dataclass(frozen=True)
@@ -134,8 +166,10 @@ def has_window_run(directory, date, window_id):
     with gzip.open(path, 'rt', encoding='utf-8') as source:
         for line in source:
             row = json.loads(line)
-            # Legacy daily collections were morning-only; probes live in samples/.
-            if (row.get('record_type') == 'run_start' and row.get('mode') == 'collect'
+            # Waiting or zero-response runs do not consume a collection window.
+            # Error/timeout request records still count: requests may use quota.
+            if ((row.get('record_type') == 'response' or
+                 (row.get('record_type') == 'run_end' and row.get('calls', 0) > 0))
                     and row.get('collected_at_kst', '').startswith(date)
                     and row.get('window_id', 'morning') == window_id):
                 return True
@@ -271,7 +305,7 @@ def next_slot(anchor, current, interval):
     return anchor + timedelta(seconds=count * interval)
 
 
-def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, bus_only=False, window_id=None):
+def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, bus_only=False, window_id=None, window_date=None):
     global STOP
     if bus_only and mode == "collect":
         raise ValueError("Bus-only scope is for preflight tests, not scheduled collection")
@@ -286,11 +320,16 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
             raise ValueError('Specify a configured window_id for collection')
         if any(t.service not in config.get('verified_services', []) for t in items):
             raise ValueError('Verify only the enabled services before collecting')
-        if has_window_run(output, launched.date().isoformat(), window_id):
-            print('This date and collection window already started; skipping duplicate.')
+        start, end = collection_bounds(launched, config['windows'][window_id], window_date)
+        reason = skip_reason(launched, start, end)
+        if reason:
+            print(json.dumps(dict(event='collection_skipped', reason=reason, window_id=window_id,
+                                  planned_start_kst=stamp(start), planned_end_kst=stamp(end))), flush=True)
+            return 0
+        if has_window_run(output, start.date().isoformat(), window_id):
+            print('This date and collection window already has request records; skipping duplicate.', flush=True)
             return 0
         periods = plan['intervals_seconds'][window_id]
-        start, end = bounds(launched, config['windows'][window_id])
     else:
         window_id = 'probe'
         periods = {t.name: 60 for t in items}
@@ -300,6 +339,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
     writer = Writer(output, run_id, window_id)
     writer.event('run_start', mode=mode, scope='configured', enabled_services=sorted(keys), launched_at_kst=stamp(launched),
                  planned_start_kst=stamp(start), planned_end_kst=stamp(end),
+                 window_date=start.date().isoformat(),
                  intervals_seconds=periods, daily_planned_calls=plan['bucket_calls'],
                  daily_calls_by_service=plan['service_calls'], window_planned_calls=plan['window_calls'].get(window_id, {}),
                  github_run_id=os.environ.get('GITHUB_RUN_ID'), github_run_attempt=os.environ.get('GITHUB_RUN_ATTEMPT'))
@@ -318,6 +358,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
         actual_start = clock()
         writer.event("collection_start", actual_start_kst=stamp(actual_start),
                      start_delay_seconds=max(0, round((actual_start - start).total_seconds())) if mode == "collect" else None)
+        print(json.dumps(dict(event='collection_start', window_id=window_id, actual_start_kst=stamp(actual_start))), flush=True)
         due = {t.name: actual_start for t in items}
         while not STOP:
             current = clock()
@@ -345,6 +386,9 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                     if failures >= 10:
                         reason = "ten_consecutive_failures"
                     due[target.name] = next_slot(start, clock(), periods[target.name])
+            print(json.dumps(dict(event='collection_progress', window_id=window_id,
+                                  collected_at_kst=stamp(clock()), calls=calls,
+                                  api_response_counts=health_counts)), flush=True)
             if reason == "ten_consecutive_failures":
                 return 1
             if mode != "collect":
@@ -370,13 +414,14 @@ def main():
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--output")
     parser.add_argument("--window-id")
+    parser.add_argument("--window-date")
     args = parser.parse_args()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: globals().__setitem__("STOP", True))
     try:
         config = json.loads(Path(args.config).read_text())
         directory = args.output or ("data" if args.mode == "collect" else "samples")
-        return collect(config, args.mode.removesuffix("-bus"), directory, bus_only=args.mode.endswith("-bus"), window_id=args.window_id)
+        return collect(config, args.mode.removesuffix("-bus"), directory, bus_only=args.mode.endswith("-bus"), window_id=args.window_id, window_date=args.window_date)
     except (ValueError, KeyError) as exc:
         # Only configuration errors reach this handler, never URLs or responses.
         print(f"Configuration error: {exc}")

@@ -177,7 +177,7 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(rows[1]['start_delay_seconds'], 10740)
         _, rows, calls = self.run_simulation(Clock(12, 1))
         self.assertFalse(calls)
-        self.assertEqual(rows[-1]['reason'], 'started_after_window')
+        self.assertFalse(rows)  # A skipped window must not claim it was run.
 
     def test_ten_failures_terminate_with_records(self):
         result, rows, calls = self.run_simulation(Clock(9), fail=True)

@@ -74,5 +74,8 @@ class WindowTests(unittest.TestCase):
             path=Path(directory)/'2026-12-08.jsonl.gz'
             row=dict(record_type='run_start',mode='collect',collected_at_kst='2026-12-08T08:20:00+09:00')
             path.write_bytes(gzip.compress((json.dumps(row)+'\n').encode()))
+            self.assertFalse(c.has_window_run(directory,'2026-12-08','morning'))
+            row['record_type']='response'
+            path.write_bytes(gzip.compress((json.dumps(row)+'\n').encode()))
             self.assertTrue(c.has_window_run(directory,'2026-12-08','morning'))
             self.assertFalse(c.has_window_run(directory,'2026-12-08','evening'))

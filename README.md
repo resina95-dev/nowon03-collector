@@ -13,7 +13,7 @@
 | morning | 08:20 | 09:00–12:00 | 각 180회 |
 | evening | 16:20 | 17:00–21:00 | 각 240회 |
 
-2026-12-08 변경 후 다음 저녁 예약은 같은 날 16:20 KST입니다. 다음 오전 예약은 12월 9일 08:20 KST입니다.
+운영 점검·실제 실행 이력·결함 재현·예약 방식 비교는 [docs/STATUS.md](docs/STATUS.md)에 기록합니다.
 `config.json.windows`에서 창별 시작·종료 시각과 서비스별 간격을 설정합니다.
 예약 cron을 바꾸면 workflow와 `windows.*.schedule_utc`를 함께 바꿔야 합니다. 알 수 없는 cron은 실행을 거부합니다.
 예약 지연 시 즉시 시작하고 실제 시작 시각을 기록합니다. GitHub 예약은 지연·누락될 수 있어 정시 실행 보장은 아닙니다.
@@ -28,7 +28,8 @@
 - 이전 버전 자동 테스트 18개가 로컬 및 [GitHub CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48003688165)에서 통과했습니다. 워크플로 `active`, Repository/Environment 변수 없음도 확인했습니다.
 - 두 창 버전은 테스트 **27개**가 로컬 및 [CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48006332773)에서 통과했습니다. [실제 두 API 시험](https://github.com/resina95-dev/nowon03-collector/actions/runs/48006604391)도 성공했고, schema 3의 `window_id=probe`, 일일 계획 840회, 원본 해시 복원과 gzip 커밋을 확인했습니다. 오전·저녁 전체 시간 창은 가상 시계로 검증했으며 실제 첫 저녁 관측 결과는 아직 없습니다.
 - 일시 중지는 Actions Variable `COLLECTION_DISABLED=true`; 재개는 제거 또는 `false`.
-- 수동 시험은 Actions → Transit collector → Run workflow → `probe` (활성 서비스 각 1회).
+- 수동 시험은 Actions → Transit collector → Run workflow → `probe` (활성 서비스 각 1회), `smoke` (5분, 각 5회).
+- 정규 창 수동 실행은 `collect`, `window_id`, `window_date=YYYY-MM-DD`를 지정합니다. 창 종료 후 또는 시작보다 40분 넘게 이르면 수집하지 않습니다.
 - `discover`는 별도 승인된 노선·정류소 검색 API와 지하철 키가 필요합니다. 일상 운영에는 사용하지 않습니다.
 
 ## 호출 한도와 실패 기록
@@ -102,10 +103,10 @@ GitHub의 [저장소 크기 권장](https://docs.github.com/en/repositories/work
 
 cron `20 23 * * *`(UTC)은 08:20 KST, `20 7 * * *`는 16:20 KST입니다.
 실행이 늦어져도 발생시킨 cron으로 창을 결정합니다. 오전 실행이 저녁 시간에 도착해도 저녁 창으로 바꾸지 않습니다.
-각 창 시작까지 기다리고, 창 종료부터 새 요청을 보내지 않습니다. 종료 이후 시작하면 조회 없이 종료 사실만 저장합니다.
+각 창 시작까지 기다리고, 창 종료부터 새 요청을 보내지 않습니다. 종료 이후 시작하면 조회·run_start 저장 없이 종료하며 사유는 Actions 로그에 남깁니다. 예약 날짜는 실행 시점 이전의 가장 최근 해당 일일 cron으로 계산합니다. 원래 이벤트 날짜를 복원한 값은 아닙니다. 사전 대기는 최대 40분입니다.
 러너 제한 시간은 **310분**으로, 저녁 대기 40분 + 수집 240분 + 저장 여유를 포함합니다.
 대상별 병렬 요청, 요청 제한 10초(종료 직전 단축), 누락 슬롯을 몰아서 재호출하지 않는 방식입니다.
-**같은 KST 날짜＋같은 window_id**의 `run_start`가 있으면 재실행을 건너뜁니다.
+**같은 KST 날짜＋같은 window_id**의 요청 결과(`response`) 또는 `run_end.calls>0`가 있으면 재실행을 건너뜁니다. 대기·응답 0건으로 끝난 실행은 같은 창 재시도를 막지 않습니다.
 오전이 끝나도 저녁은 실행되며, 중도 실패한 같은 창을 자동 재수집하지 않습니다. 이전 버전의 창 구분 없는 수집 기록은 오전으로 취급합니다.
 파일 보존·커밋은 수집 단계 실패 후에도 실행하지만 러너 강제 종료에서는 보장하지 못합니다.
 커밋 전에 Actions artifact를 남기며 보존 기간은 7일입니다. rebase 충돌이나 push 실패 시 artifact를 확인해야 합니다.
