@@ -1,12 +1,12 @@
 # 예약 수집 점검 기록
 
-갱신: 2026-12-09 KST. 최초 점검 대상 코드: `3913b5971f51d83a94824f73ed6940057ae6cfc9`.
+갱신: 2026-12-09 14:33 KST (아래 실행 목록의 조회 기준). 최초 점검 대상 코드: `3913b5971f51d83a94824f73ed6940057ae6cfc9`.
 요청한 1–11번의 결과를 이 파일에 모은다. **실행 성공, API 정상 응답, 저장 성공, 정시 수집 성공은 별도로 판단한다.**
 아래 시각은 별도 표시가 없으면 KST(UTC+09:00)이다.
 
 ## 1. 예약 활성화 이후 모든 워크플로 실행
 
-**확인된 사실(근거):** [REST 실행 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/runs?per_page=100)을 필터 없이 조회했다. 최초 조회 `total_count=20`, 반환 20개로 첫 페이지에 전체가 들어왔다. 활성화 조건 변경의 PushEvent(12/8 15:36:57) 이후 기존 실행은 7개다. 수집기뿐 아니라 push로 실행된 CI도 포함했다. 각 실행의 job 시작 시각은 `GET /repos/resina95-dev/nowon03-collector/actions/runs/{run_id}/jobs`로 추가 조회했다.
+**확인된 사실(근거):** [REST 실행 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/runs?per_page=100)을 필터 없이 조회했다. 최초 조회 `total_count=20`, 반환 20개로 첫 페이지에 전체가 들어왔다. 활성화 조건 변경의 저장소 activity timestamp(12/8 15:36:56) 이후 기존 실행은 7개다. 수집기뿐 아니라 push로 실행된 CI도 포함했다. 각 실행의 job 시작 시각은 `GET /repos/resina95-dev/nowon03-collector/actions/runs/{run_id}/jobs`로 추가 조회했다.
 
 | 실행 (근거) | 워크플로 | 트리거 | 대응 cron (UTC) | 예약 시각 KST | REST run 시작 KST | 러너 job 시작 KST | 지연 | 결과 |
 |---|---|---|---|---|---|---|---|---|
@@ -24,10 +24,13 @@
 
 ### 이번 점검 중 새로 발생한 실행
 
-| 실행 | 트리거 | 목적 | cron / 예약 시각 / 예약 지연 | 결과 |
-|---|---|---|---|---|
-| [48235288838](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235288838) | push | 5분 시험 추가 CI | 해당 없음 | success |
-| [48235467031](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235467031) | workflow_dispatch | 5분 수집 실험 | 해당 없음 | success |
+| 실행 | 트리거 | 목적 | cron / 예약 시각 / 예약 지연 | REST run 시작 KST | job 시작 KST | 결과 |
+|---|---|---|---|---|---|---|
+| [48235288838](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235288838) | push | 5분 시험 추가 CI | 해당 없음 | 12/9 14:20:40 | 12/9 14:20:42 | success |
+| [48235467031](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235467031) | workflow_dispatch | 5분 수집 실험 | 해당 없음 | 12/9 14:22:03 | 12/9 14:22:08 | success |
+| [48236555663](https://github.com/resina95-dev/nowon03-collector/actions/runs/48236555663) | push | 결함 수정 38개 테스트 CI | 해당 없음 | 12/9 14:30:38 | 12/9 14:30:41 | success |
+
+14:33 조회 목록 총 23건 = 최초 20건 + 점검 중 3건이다. 이후 이 보고서를 저장하는 문서 커밋의 CI는 이 조회 기준 이후 실행이다.
 
 ### 활성화 전 이력도 누락 없이 보관
 
@@ -54,31 +57,33 @@
 
 ## 2. 기본 브랜치 푸시 시각과 활성화 방식
 
-**확인된 사실(근거):** [공개 REST PushEvent 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/events?per_page=100)의 `payload.ref=refs/heads/main`, `payload.head`, `created_at`을 대조했다. 커밋의 committer 시각을 푸시 시각으로 대신 쓰지 않았다.
+**확인된 사실(근거):** [공개 REST PushEvent 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/events?per_page=100)에 더해 [저장소 activity REST](https://api.github.com/repos/resina95-dev/nowon03-collector/activity?ref=main&activity_type=push&per_page=100)의 `ref`, `after`, `timestamp`를 대조했다. 커밋 작성 시각, push activity 시각, 공개 이벤트 생성 시각을 구분한다.
 
-| 변경 | 커밋 시각 | PushEvent 시각 | 근거 |
-|---|---|---|---|
-| 오전 schedule 최초 추가 | 12/8 14:36:51 | **12/8 14:37:01** | [7529806](https://github.com/resina95-dev/nowon03-collector/commit/752980633fab6c8a79065bdc65e5b4cd3e074a76), event ID `29552694068`, push ID `53658581698` |
-| 운영 수집 허용 조건 변경 | 12/8 15:36:52 | **12/8 15:36:57** | [f6bad64](https://github.com/resina95-dev/nowon03-collector/commit/f6bad642ba0634d3de77dde2e068ee7bcab4496f), event ID `29561111579`, push ID `53664658865` |
-| 저녁 schedule 추가 | 12/8 15:56:00 | 정확한 PushEvent 미확인 | [8365944](https://github.com/resina95-dev/nowon03-collector/commit/8365944d4d7a1368cf3f3e7407e44692ed0ed50e), 같은 SHA의 [push CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48006332773)는 15:56:06 생성 |
+| 변경 | 커밋 시각 | push activity timestamp | 공개 PushEvent created_at | 근거 |
+|---|---|---|---|---|
+| 오전 schedule 최초 추가 | 12/8 14:36:51 | **12/8 14:37:00** | 12/8 14:37:01 | [7529806](https://github.com/resina95-dev/nowon03-collector/commit/752980633fab6c8a79065bdc65e5b4cd3e074a76), activity/push ID `53658581698`, event ID `29552694068` |
+| 운영 수집 허용 조건 변경 | 12/8 15:36:52 | **12/8 15:36:56** | 12/8 15:36:57 | [f6bad64](https://github.com/resina95-dev/nowon03-collector/commit/f6bad642ba0634d3de77dde2e068ee7bcab4496f), activity/push ID `53664658865`, event ID `29561111579` |
+| 저녁 schedule 추가 | 12/8 15:56:00 | **12/8 15:56:04** | 현재 이벤트 피드에서 미확인 | [8365944](https://github.com/resina95-dev/nowon03-collector/commit/8365944d4d7a1368cf3f3e7407e44692ed0ed50e), activity ID `53666633726` |
+
+초기 조회에서는 PushEvent 생성 시각까지만 확인했으나 추가 activity 조회로 위 푸시 시각을 확인했다. 두 필드의 1초 차이를 합치거나 같은 값으로 처리하지 않는다.
 
 당시 조건은 `vars.COLLECTION_ENABLED == 'true'`에서 `vars.COLLECTION_DISABLED != 'true'`로 교체되었다.
 **“COLLECTION_ENABLED를 켰다”는 설명은 정확하지 않다. 코드 조건 변경으로 활성화한 것이다.**
 [워크플로 REST 상태](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/workflows/collect.yml)는 `active`, created_at은 12/8 14:37:01이었다. 워크플로 active와 job의 변수 조건은 서로 다른 검사다.
 
-**추정:** 저녁 추가 커밋은 해당 SHA의 push CI 생성 전에 기본 브랜치에 반영되었다고 볼 수 있다. 초 단위 푸시 시각으로 단정하지 않는다.
-**미확인:** `COLLECTION_ENABLED` 변수 자체의 과거 설정·변경 시각. 확인한 코드 diff와 공개 이벤트는 변수 변경 이력이 아니다. 저녁 추가의 정확한 PushEvent 시각도 현재 확보한 공개 목록에 없다.
+**추정:** 없음. 위 시각은 각각 명시한 REST 필드의 값이다.
+**미확인:** `COLLECTION_ENABLED` 변수 자체의 과거 설정·변경 시각. 확인한 코드 diff와 공개 이벤트는 변수 변경 이력이 아니다. 저녁 추가의 공개 PushEvent created_at은 미확인이지만 push activity timestamp는 위와 같이 확인했다.
 
 ## 3. 12/9 08:20 오전 예약 실행 여부
 
-**확인된 사실(근거):** 최초 전체 조회 및 [schedule만 조회하는 REST](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/runs?event=schedule&per_page=100)에서 schedule 실행은 `48144200097` 1개뿐이다. 해당 로그의 cron은 저녁 `20 7 * * *`이다. **12/9 08:20 오전 cron에 대응하는 실행은 조회되지 않았다.** 04:37 실행을 오전 예약으로 세면 안 된다.
+**확인된 사실(근거):** 12/9 14:33까지의 전체 조회 및 [schedule만 조회하는 REST](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/runs?event=schedule&per_page=100)에서 schedule 실행은 `48144200097` 1개뿐이다. 해당 로그의 cron은 저녁 `20 7 * * *`이다. **12/9 08:20 오전 cron에 대응하는 실행은 조회되지 않았다.** 04:37 실행을 오전 예약으로 세면 안 된다.
 
 **추정:** 없음. 미실행 원인을 추정해서 채우지 않는다.
 **미확인:** GitHub에서 이벤트를 만들지 않았는지, 지연 중인지, 누락했는지, 다른 내부 사유가 있는지. [공식 문서](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)는 지연·누락 가능성을 설명하지만 이번 사건의 원인을 알려주지는 않는다.
 
 ## 4. 5분 수동 수집 → gzip → 커밋 검증
 
-**확인된 사실(근거):** [시험 추가 커밋 cd078f1](https://github.com/resina95-dev/nowon03-collector/commit/cd078f185b151f8ec7e6610397ec22e699fe24d9)에서 `smoke.py`와 수동 `smoke` 선택지만 추가했다. **수집 엔진 collector.py와 예약 준비 코드 prepare_run.py는 이 시험 커밋에서 바꾸지 않았다.** Safari에서 main의 `workflow_dispatch`, mode=`smoke`를 실행했고 [48235467031](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235467031)이 12/9 14:22:03 생성되었고 14:28:05에 job이 성공 종료했다.
+**확인된 사실(근거):** [시험 추가 커밋 cd078f1](https://github.com/resina95-dev/nowon03-collector/commit/cd078f185b151f8ec7e6610397ec22e699fe24d9)의 실행 코드에는 `smoke.py`와 수동 `smoke` 선택지를 추가했다(점검 문서도 함께 추가). **수집 엔진 collector.py와 예약 준비 코드 prepare_run.py는 이 시험 커밋에서 바꾸지 않았다.** Safari에서 main의 `workflow_dispatch`, mode=`smoke`를 실행했고 [48235467031](https://github.com/resina95-dev/nowon03-collector/actions/runs/48235467031)이 12/9 14:22:03 생성되었고 14:28:05에 job이 성공 종료했다.
 
 - 다음 분 정각부터 5분간 두 API를 60초 간격으로 호출한다. 예상은 API별 5회, 총 10회다.
 - 평상시 전체 계획 840회 + 시험 10회 + 여유 20회 = 870회를 실행 전에 검사한다.
@@ -121,7 +126,7 @@ Actions의 성공 표시뿐 아니라 `git fetch` 후 위 커밋의 gzip을 독�
 | run_end.calls=0 종료 / `test_zero_response_finished_run_does_not_block_retry` | FAIL | 같은 창 재시도를 막음 |
 
 수정 전 결과: **Ran 5 tests; FAILED (failures=4)**. 네 실패를 확인한 뒤에만 운영 코드를 수정했다.
-[회귀 테스트 파일](https://github.com/resina95-dev/nowon03-collector/blob/main/tests/test_schedule_regressions.py)은 최종 변경에서 공개한다.
+[회귀 테스트 파일](https://github.com/resina95-dev/nowon03-collector/blob/c176b96462946a8c1a8286432775e61afe426c35/tests/test_schedule_regressions.py)을 수정 커밋에 공개했다. 수정 후에도 이전 collector.py를 git에서 임시 디렉터리로 읽어 위 5개 테스트만 실행하여 4개 실패·오류 0개를 다시 확인했다.
 
 **추정:** 없음. 가상 시계·가짜 응답으로 재현한 결과이며 실제 API 호출은 하지 않았다.
 **미확인:** GitHub의 지연 자체를 테스트로 재현한 것은 아니다. 재현 대상은 지연된 시각을 입력받은 프로그램의 동작이다.
@@ -156,7 +161,8 @@ Actions의 성공 표시뿐 아니라 `git fetch` 후 위 커밋의 gzip을 독�
 6. 전체 일일 계획 한도 검사, 두 API/60초, 일별 gzip, 310분 제한은 유지한다. 매 호출 묶음 뒤 시각·건수·상태 집계만 로그에 남기며 키나 본문은 로그에 출력하지 않는다.
 
 **추정 / 설계 판단:** 가장 최근 cron으로 날짜를 정하는 것은 하루 이상 지연된 원래 이벤트를 완전히 식별하는 방식은 아니다. 현재 허용 창에서만 수집하고 날짜·창 중복을 막는 규칙이다. 외부 dispatch를 쓰면 호출자가 목적 날짜를 명시할 수 있다.
-**미확인 / 진행 중:** 로컬 38개 테스트는 통과했다. 수정 코드의 원격 반영·CI 결과는 후속 갱신한다. 오늘 실제 17:00 수집 성공 여부는 아직 확인할 수 없다.
+**확인된 배포:** [c176b96](https://github.com/resina95-dev/nowon03-collector/commit/c176b96462946a8c1a8286432775e61afe426c35)을 main에 반영했다. 로컬 38개 및 [GitHub CI 38개](https://github.com/resina95-dev/nowon03-collector/actions/runs/48236555663)가 통과했다. 원격 workflow를 다시 읽어 수동 collect·날짜 인자 전달을 확인했다.
+**미확인:** 오늘 실제 17:00 수집 성공 여부. 기존 두 cron은 활성 상태지만 정시 실행을 보장하지 않는다. 16:20 이후 수동 실행할 경우 mode=collect, window_id=evening, window_date=2026-12-09를 지정한다. 21:00 이후에는 수집하지 않는다.
 
 ## 9. 기존 테스트가 놓친 이유
 
@@ -193,4 +199,5 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 **확인된 사실(근거):** 보고서는 이 `docs/STATUS.md` 한 파일에서 갱신한다. 원본 응답은 기존 저장 위치에 보존하고 분석용 화면은 만들지 않는다. 현재까지 발견한 원인, 테스트, 변경, 실제 실행 결과를 서로 구분한다.
 
 **추정:** “테스트 통과”만으로 “오늘 저녁 정시 수집 확정”이라고 결론 내리지 않는다.
-**미확인 / 다음 확인:** 5분 시험과 원격 파일 검증은 완료했다. 수정 코드 CI와 최종 REST 실행 목록은 반영 후 재조회한다. 오늘 실제 저녁 수집 결과는 아직 미래다.
+**확인된 완료:** 5분 시험·원격 gzip 검증, 수정 전 4개 실패 재현, 수정 후 38개 로컬/CI 통과, 14:33 기준 REST 23개 실행 목록을 확인했다.
+**미확인 / 다음 결정:** 오늘 실제 저녁 수집 결과는 아직 미래다. 10번의 예약 대안은 비교만 했고 아직 적용하지 않았다. 기존 두 cron과 공통 코드 수정만 현재 운영에 반영되어 있다.
