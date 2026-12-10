@@ -1,4 +1,5 @@
 name: Transit collector
+run-name: "${{ inputs.mode || 'collect' }} ${{ inputs.window_id || 'scheduled' }} ${{ inputs.window_date }}"
 
 on:
   schedule:
@@ -28,6 +29,15 @@ on:
         options: [morning, evening]
       window_date:
         description: 'For collect: required KST date YYYY-MM-DD'
+        type: string
+        required: false
+
+      dispatcher_call_kst:
+        description: 'External scheduler call time; optional ISO 8601 KST'
+        type: string
+        required: false
+      scheduler_slot:
+        description: 'External scheduler first or retry; optional'
         type: string
         required: false
 
@@ -87,6 +97,12 @@ jobs:
         run: python check_evening.py --date "$WINDOW_DATE"
         env:
           WINDOW_DATE: ${{ steps.guard.outputs.window_date }}
+      - name: Record collection timing and counts in STATUS
+        if: always() && steps.guard.outputs.mode == 'collect' && steps.guard.outputs.skip == 'false'
+        env:
+          WINDOW_ID: ${{ steps.guard.outputs.window_id }}
+          WINDOW_DATE: ${{ steps.guard.outputs.window_date }}
+        run: python record_window_status.py
       - name: Preserve files even if collection or commit fails
         if: always() && steps.guard.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
