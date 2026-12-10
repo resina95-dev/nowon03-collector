@@ -222,3 +222,12 @@ function install() {
   properties().setProperty('ENABLED', 'true');
   console.log('Installed minute trigger; first real dispatch and email delivery still require verification.');
 }
+
+// Safe operational probe: dispatch an expired window to verify the write path.
+function testExpiredDispatch() {
+  var prior = new Date(Date.now() - 86400000);
+  var date = Utilities.formatDate(prior, TZ, "yyyy-MM-dd");
+  var called = kst(new Date());
+  var result = request("/actions/workflows/collect.yml/dispatches", "post", {ref: "main", inputs: {mode: "collect", window_id: "morning", window_date: date, dispatcher_call_kst: called, scheduler_slot: "test"}});
+  console.log(JSON.stringify({event: "expired_dispatch_test", target_date: date, called_at_kst: called, run_id: result.workflow_run_id || null}));
+}

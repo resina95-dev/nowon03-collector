@@ -5,19 +5,17 @@
 
 ## 현재 운영 설정
 
-2026-12-08 소유자 요청에 따라 **노원03 도착·위치 두 API의 예약 수집을 활성화**했습니다.
+2026-12-10부터 Google Apps Script가 GitHub `workflow_dispatch`를 호출하도록 전환했습니다. 첫 정규 오전·저녁 창의 성공은 아직 확인 전입니다.
 오전·저녁 모든 활성 API의 간격은 **60초**입니다. 평일·주말 매일 실행합니다.
 
 | window_id | 예약(KST) | 수집(KST) | 도착 / 위치 호출 수 |
 | --- | --- | --- | ---: |
-| morning | 08:20 | 09:00–12:00 | 각 180회 |
-| evening | 16:20 | 17:00–21:00 | 각 240회 |
+| morning | 08:40 | 09:00–12:00 | 각 180회 |
+| evening | 16:40 | 17:00–21:00 | 각 240회 |
 
 운영 점검·실제 실행 이력·결함 재현·예약 방식 비교는 [docs/STATUS.md](docs/STATUS.md)에 기록합니다.
 `config.json.windows`에서 창별 시작·종료 시각과 서비스별 간격을 설정합니다.
-예약 cron을 바꾸면 workflow와 `windows.*.schedule_utc`를 함께 바꿔야 합니다. 알 수 없는 cron은 실행을 거부합니다.
-예약 지연 시 즉시 시작하고 실제 시작 시각을 기록합니다. GitHub 예약은 지연·누락될 수 있어 정시 실행 보장은 아닙니다.
-[GitHub 예약 실행 문서](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+Google 쪽 매분 트리거가 각 호출 시각 이후 최초 기회에 실행하며 30분 뒤 한 번 재시도합니다. 기존 GitHub `schedule`은 제거했습니다. `config.json.windows.*.schedule_utc`는 이전 실행 감사용으로 남겨두었으며 현재 예약을 제어하지 않습니다. 예약·러너 시작 시각의 정시 보장은 아닙니다.
 
 - `config.json`의 `enabled_services`: `bus_arrival`, `bus_position`만 활성.
 - 정류소·지하철은 비활성. 이 서비스의 승인·키·한도가 없어도 핵심 두 API 수집은 실행됩니다.
@@ -101,9 +99,7 @@ GitHub의 [저장소 크기 권장](https://docs.github.com/en/repositories/work
 
 ## 실행·보존
 
-cron `20 23 * * *`(UTC)은 08:20 KST, `20 7 * * *`는 16:20 KST입니다.
-실행이 늦어져도 발생시킨 cron으로 창을 결정합니다. 오전 실행이 저녁 시간에 도착해도 저녁 창으로 바꾸지 않습니다.
-각 창 시작까지 기다리고, 창 종료부터 새 요청을 보내지 않습니다. 종료 이후 시작하면 조회·run_start 저장 없이 종료하며 사유는 Actions 로그에 남깁니다. 예약 날짜는 실행 시점 이전의 가장 최근 해당 일일 cron으로 계산합니다. 원래 이벤트 날짜를 복원한 값은 아닙니다. 사전 대기는 최대 40분입니다.
+Google Apps Script의 외부 시계가 현재 KST 날짜·창을 명시한 `workflow_dispatch`를 요청합니다. 호출 예정 시각은 08:40/16:40, 재시도 예정은 09:10/17:10입니다. 창 종료 이후 시작하면 조회·run_start 저장 없이 종료하며 사유는 Actions 로그에 남깁니다. 사전 대기는 최대 40분입니다.
 러너 제한 시간은 **310분**으로, 저녁 대기 40분 + 수집 240분 + 저장 여유를 포함합니다.
 대상별 병렬 요청, 요청 제한 10초(종료 직전 단축), 누락 슬롯을 몰아서 재호출하지 않는 방식입니다.
 **같은 KST 날짜＋같은 window_id**의 요청 결과(`response`) 또는 `run_end.calls>0`가 있으면 재실행을 건너뜁니다. 대기·응답 0건으로 끝난 실행은 같은 창 재시도를 막지 않습니다.

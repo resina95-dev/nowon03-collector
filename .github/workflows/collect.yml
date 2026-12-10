@@ -2,11 +2,6 @@ name: Transit collector
 run-name: "${{ inputs.mode || 'collect' }} ${{ inputs.window_id || 'scheduled' }} ${{ inputs.window_date }}"
 
 on:
-  schedule:
-    # UTC 23:20 on the previous date = KST 08:20, every day.
-    - cron: '20 23 * * *'
-    # UTC 07:20 = KST 16:20, every day.
-    - cron: '20 7 * * *'
   workflow_dispatch:
     inputs:
       mode:

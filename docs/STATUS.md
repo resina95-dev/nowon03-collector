@@ -277,3 +277,17 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 **미확인:** Google 운영 권한 승인, 제한 토큰 발급·만료일, 실제 외부 호출, 강제 실패 시험 메일 발송·수신, 첫 외부 예약 오전/저녁 결과. 이 단계에서는 **B안 전환 완료라고 보고하지 않는다.**
 
 **배포 검증 보완:** 준비 코드 [7bb4718](https://github.com/resina95-dev/nowon03-collector/commit/7bb47183d7e88b00b7dce0259c8147edf96dba52)의 [CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48502292454)는 Python 46개 + Node 12개 통과했다. 이후 실제 gzip 회귀 테스트 1개를 추가해 먼저 실패를 재현하고 수정 후 Node 13개 통과를 확인했다. 실제 Google 실행·이메일 배달과는 별도 검증이다.
+
+
+## 15. 2026-12-10 17:32 KST B안 활성화 확인
+
+**확인된 사실(근거):** 사용자가 GitHub fine-grained token을 발급받아 Google Apps Script 비공개 `GITHUB_TOKEN` 속성에 저장했다. 값은 이 문서·코드·로그에 기록하지 않았다. GitHub 설정 화면에서 확인한 범위는 `resina95-dev/nowon03-collector` 한 저장소, Actions 읽기·쓰기, Metadata 기본 읽기이며 만료일은 **2027-03-10**이다. Google Script Properties에 `ALERT_EMAIL`과 `TOKEN_EXPIRES_ON=2027-03-10`을 저장했다.
+
+- [Apps Script 프로젝트](https://script.google.com/home/projects/1Wo-dReB_BosFE-4Dhw-tOdZKrljnqy8i6rp3usIccYxHk4mJMHHuxare/edit)의 외부 요청·메일 발송·자체 트리거 실행 권한이 승인되었다. `install`이 17:29:20에 완료되었고, 트리거 목록에서 **시간 기반 transitTick 1개**를 확인했다. 17:29:28 첫 트리거 실행도 완료되었다.
+- `testFailureEmail`은 17:24:32 완료되었다. Gmail 수신함에 `[노원03] [시험] 수집 실패 알림`이 17:24 도착한 것을 확인했다. 첫 트리거는 당일 오전 응답 0건을 판정했고, Gmail에 `[노원03] 2026-12-10 morning 수집 부족`이 17:29 도착한 것을 확인했다. 정상 저녁 수집을 실패로 표기한 알림은 아니다.
+- 첫 트리거 로그의 저녁 `first`는 `active_run_skipped`, 실행 ID [48500725285](https://github.com/resina95-dev/nowon03-collector/actions/runs/48500725285)다. 진행 중인 수동 수집을 중복 호출하지 않았다.
+- 실제 GitHub POST 검증을 위해 `testExpiredDispatch`를 실행했다. 17:32:19 KST에 **전날 오전 날짜**로 `workflow_dispatch`를 보내 [48505547028](https://github.com/resina95-dev/nowon03-collector/actions/runs/48505547028) ID를 받았다. 17:32 조회 시 concurrency 때문에 pending이었다. 대상 창은 이미 끝났으므로 guard가 버스 API를 호출하지 않아야 한다. **실제 종료 로그는 아직 미확인.**
+- 위 검증 후 `.github/workflows/collect.yml`의 GitHub `schedule` 두 개를 제거했다. `workflow_dispatch`는 유지한다. 시험용 Apps Script 함수는 저장소 `external/apps-script/Code.gs`에 반영했다. 진행 중인 오늘 저녁 실행은 기존 커밋으로 계속 수행한다.
+
+**합리적 추정:** Google 예약의 첫 실행과 실제 dispatch POST가 각각 성공했으므로 GitHub `schedule` 이벤트 생성 지연을 우회하는 경로는 작동할 것으로 예상된다. 일별 정시 성공률은 아직 측정하지 않았다.
+**미확인:** 첫 정규 외부 오전·저녁 호출의 예정 대비 시각·실제 수집량, 21:30 저녁 파일 검사와 알림 결과, 테스트 dispatch가 종료 후 건너뛰는지, 장기 토큰 만료 알림 및 Google 트리거 가용성.
