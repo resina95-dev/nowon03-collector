@@ -220,3 +220,26 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 <!-- bungeobang-status:start -->
 **미확인:** 실제 저녁의 붕어방 사례는 아직 없다. 저녁 수집 종료 후 위치 응답에 근거한 결과로 이 영역을 갱신한다.
 <!-- bungeobang-status:end -->
+
+## 13. 2026-12-10 15:42 KST 수집 상태 재확인
+
+**확인된 사실(근거):** [REST 전체 실행 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/actions/runs?per_page=100)을 다시 조회했다. 문서 갱신 전 총 28건이며, 수집 워크플로에는 아래 두 schedule 실행이 추가되었다. 각 실행의 jobs REST와 원본 job 로그를 읽었다.
+
+| 대상 창 | 실제 workflow run 시작(KST) | 로그의 cron(UTC) | 결과와 실제 동작 |
+|---|---|---|---|
+| 12/9 오전 09–12 | 12/9 16:45:40 | `20 23 * * *` | [48254740746](https://github.com/resina95-dev/nowon03-collector/actions/runs/48254740746): success, 그러나 guard가 `window_date=2026-12-09`, `skip=true`, `reason=started_after_window`를 출력. 수집·보존·커밋 단계 skipped |
+| 12/9 저녁 17–21 | 12/10 07:34:33 | `20 7 * * *` | [48421678167](https://github.com/resina95-dev/nowon03-collector/actions/runs/48421678167): success, 그러나 guard가 `window_date=2026-12-09`, `skip=true`, `reason=started_after_window`를 출력. 수집·붕어방 검사·보존·커밋 단계 skipped |
+| 12/10 오전 09–12 | 해당 실행 기록 없음 | 해당 실행의 cron 확인 불가 | 15:42 조회까지 오늘 오전 창에 대응하는 실행·데이터가 없음 |
+
+07:34 실행은 오늘 오전 예약이 아니라 **저녁 cron**이다. 16:45 실행도 저녁 작업이 아니라 **오전 cron**이다. 표의 대상 날짜는 로그의 guard 계산값이며 GitHub가 보관한 원래 예정 날짜를 확인한 값은 아니다.
+
+- [data 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/contents/data): `2026-12-09.jsonl.gz` 358 B 하나뿐이다. Git blob SHA `97c40b3672bf05ae5412470972577c9ae684ee65`를 대조하고 압축을 풀었으며, 12/9 04:37의 run_start 1개·API 응답 0개임을 확인했다. `data/2026-12-10.jsonl.gz`는 없다.
+- [samples 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/contents/samples): 기존 단발 표본과 12/9 14:23–14:28의 5분 시험 파일만 있으며 새 표본 파일은 없다.
+- [checks 목록](https://api.github.com/repos/resina95-dev/nowon03-collector/contents/checks): 기존 `2026-12-09-evening.json` 868 B만 있다. 새 저녁 원본·붕어방 사례·dataTm 집계는 생성되지 않았다.
+- 최근 두 실행의 success는 **예외 없이 skip을 마쳤다는 뜻**이며, 수집 성공을 뜻하지 않는다. 수집기 코드의 시간창 검사 수정은 작동했지만 정규 수집은 아직 0건이다.
+- 이번 점검에서는 예약 설정·수집 코드를 변경하거나 수동 수집을 시작하지 않았다. 이 STATUS 기록만 갱신한다.
+
+**추정 / 해석:** cron의 직전 예정 시각을 대응시키면 장시간 지연과 일치하지만, 그 원인이 새 저장소의 우선순위·부하·내부 누락 중 무엇인지는 확인할 수 없다. 현재 예약 방식이 원하는 시간 창을 놓치고 있다는 것은 실행·로그·파일로 확인된다.
+
+**미확인:** 오늘 오전 예약이 나중에 도착할지 또는 누락됐는지, GitHub 내부 지연 원인, 미래 예약의 정시 실행 여부. 실제 저녁 데이터가 없으므로 붕어방 체류·이후 진행 방향은 아직 평가할 수 없다.
+
