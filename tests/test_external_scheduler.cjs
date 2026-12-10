@@ -86,3 +86,9 @@ test('production dispatch skips active run and accepts current 200 and old 204 r
   assert.equal(ctx.dispatchWindow('2026-12-11','morning','first',at('08:40')).run_id,456);
   assert.equal(payload.inputs.window_date,'2026-12-11');assert.equal(payload.inputs.dispatcher_call_kst,'2026-12-11T08:40:00+09:00');
 });
+test('actual archived smoke file decodes all 13 records and 10 API responses',()=>{
+  const {ctx}=harness();const file=fs.readFileSync('samples/2026-12-09.jsonl.gz');
+  const decoded=ctx.rowsFromGzip([...file]);
+  assert.equal(decoded.length,13);assert.equal(decoded.filter(r=>r.record_type==='response').length,10);
+  assert.equal(JSON.stringify(decoded),JSON.stringify(zlib.gunzipSync(file).toString('utf8').trim().split('\n').map(JSON.parse)));
+});

@@ -256,13 +256,13 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 - API 요청 전 이 워크플로의 실행 중/대기 상태를 조회한다. 진행 작업이 있으면 호출하지 않는다. 기존 GitHub concurrency 및 날짜·창별 저장 기록 검사를 유지한다. 재시도는 정상 진행 중인 작업을 취소하지 않는다.
 - 12:30/21:30 이후 첫 기회에 **외부에서 직접 공개 저장소의 gzip을 다운로드**해 해당 날짜·창의 각 API를 검사한다. 오전 예상 180건/API, 저녁 240건/API이며 실제 `config.json` 간격으로 다시 계산한다. 응답 또는 정상 응답이 절반 미만이면 이메일을 보낸다. 정확히 절반이면 통과한다. 파일 없음·읽기/압축 오류도 알린다. 정상인 날은 수집 알림을 보내지 않는다. 토큰 만료 7일 전부터는 별도 관리 알림을 보낸다.
 - 감시는 토큰 없이 공개 파일을 읽으므로 GitHub 토큰 만료가 파일 확인까지 막지는 않는다. 다만 Google 계정 권한·트리거·메일 서비스 자체의 장애를 이 스크립트가 독립적으로 감시하지는 못한다. 이메일 발송은 휴대전화 푸시 도착을 보장하지 않는다.
-- 현재 원본은 레코드별 gzip member를 이어 붙인다. `Utilities.ungzip`의 전체 member 처리를 가정하지 않고 pako 2.1.0 압축 해제 코드를 고정 포함했다. 여러 member와 손상된 gzip 테스트를 통과했다. 공급원: [공식 npm pako 2.1.0](https://www.npmjs.com/package/pako/v/2.1.0), [소스](https://github.com/nodeca/pako/tree/2.1.0). `Pako.gs` SHA256: `fa226c8e1e3556993260e6a5c1fe94e225da59b3418a06811fdc51d308f8bb43`. 라이선스 동봉.
+- 현재 원본은 레코드별 gzip member를 이어 붙인다. `Utilities.ungzip`의 전체 member 처리를 가정하지 않고 pako 2.1.0 압축 해제 코드를 고정 포함했다. 작은 합성 member에서는 통과했으나, 실제 12/9 5분 표본에서 자동 연결 해제가 `invalid distance too far back`으로 실패함을 추가로 재현했다. 각 member 경계를 raw deflate로 찾고 새 inflater로 CRC32·길이를 검증하는 방식으로 수정했다. 실제 표본 13레코드/응답 10개를 모두 읽고 Node 기본 gzip 결과와 전체 내용 일치, 여러 member·손상 gzip 테스트를 통과했다. 공급원: [공식 npm pako 2.1.0](https://www.npmjs.com/package/pako/v/2.1.0), [소스](https://github.com/nodeca/pako/tree/2.1.0). `Pako.gs` SHA256: `fa226c8e1e3556993260e6a5c1fe94e225da59b3418a06811fdc51d308f8bb43`. 라이선스 동봉.
 - 외부 호출 시각·차수는 workflow 입력으로 받고, `record_window_status.py`가 각 창 종료 후 실제 수집 시작·API별 건수를 이 파일에 추가한다. 외부 입력 시각을 GitHub가 검증한 시각으로 취급하지 않는다.
-- 로컬 Python 46개, 외부 스케줄러 Node 12개 테스트 통과. 테스트는 날짜 경계, 늦은 최초 실행, 중복/재호출, 종료 후 미호출, 두 API와 창 분리, 절반 경계, HTTP 200 내부 오류, gzip 다중 member, 메일 실패 후 재시도, 원본 보존을 포함한다. **모의 테스트 통과는 운영 설치·실제 이메일 배달 확인이 아니다.**
+- 로컬 Python 46개, 외부 스케줄러 Node 13개 테스트 통과. 테스트는 날짜 경계, 늦은 최초 실행, 중복/재호출, 종료 후 미호출, 두 API와 창 분리, 절반 경계, HTTP 200 내부 오류, gzip 다중 member, 메일 실패 후 재시도, 원본 보존을 포함한다. **모의 테스트 통과는 운영 설치·실제 이메일 배달 확인이 아니다.**
 
 ### 운영 설치 절차와 현재 상태
 
-**확인된 준비:** Safari에서 기존 Google 계정의 Apps Script에 ‘노원03 외부 예약·수집 확인’ 프로젝트를 만들었다. 아직 토큰 발급·권한 승인·트리거 설치·실제 시험 메일 발송은 하지 않았다. 기존 GitHub cron 2개는 전환 검증이 끝나면 제거한다. 현재 실행 중인 저녁 작업은 이전 코드로 계속 진행한다.
+**확인된 준비:** Safari에서 기존 Google 계정의 Apps Script에 ‘노원03 외부 예약·수집 확인’ 프로젝트를 만들었다. Code.gs·Pako.gs와 최소 권한 매니페스트를 Google 편집기에 저장했다. 아직 토큰 발급·권한 승인·트리거 설치·실제 시험 메일 발송은 하지 않았다. GitHub가 토큰 설정 진입 전에 이메일 본인 확인을 요구하여 인증 코드를 요청한 상태다. 기존 GitHub cron 2개는 전환 검증이 끝나면 제거한다. 현재 실행 중인 저녁 작업은 이전 코드로 계속 진행한다.
 
 1. Apps Script 편집기에 `Code.gs`와 `Pako.gs`를 복사하고, 매니페스트에 `appsscript.json`을 적용한다. 외부 통신, 메일 발송, 자신의 트리거 관리만 요청한다. 메일함 읽기 권한은 요청하지 않는다.
 2. GitHub fine-grained PAT: 소유자 저장소 중 `nowon03-collector` 하나만 선택하고 **Actions: Read and write**만 부여한다. Metadata read는 GitHub 기본 권한이다. 버스 API 키는 옮기지 않는다.
@@ -275,3 +275,5 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 
 **합리적 추정:** 외부 호출은 관측된 GitHub schedule 이벤트 생성 지연을 우회할 가능성이 높다. 수동 실행의 빠른 시작이 근거지만 향후 정시성은 보장하지 않는다. 코드의 짧은 매분 검사와 하루 몇 번의 외부 요청은 무료 할당량 안에 들어갈 것으로 예상하나 Google에서 실측 전이다.
 **미확인:** Google 운영 권한 승인, 제한 토큰 발급·만료일, 실제 외부 호출, 강제 실패 시험 메일 발송·수신, 첫 외부 예약 오전/저녁 결과. 이 단계에서는 **B안 전환 완료라고 보고하지 않는다.**
+
+**배포 검증 보완:** 준비 코드 [7bb4718](https://github.com/resina95-dev/nowon03-collector/commit/7bb47183d7e88b00b7dce0259c8147edf96dba52)의 [CI](https://github.com/resina95-dev/nowon03-collector/actions/runs/48502292454)는 Python 46개 + Node 12개 통과했다. 이후 실제 gzip 회귀 테스트 1개를 추가해 먼저 실패를 재현하고 수정 후 Node 13개 통과를 확인했다. 실제 Google 실행·이메일 배달과는 별도 검증이다.

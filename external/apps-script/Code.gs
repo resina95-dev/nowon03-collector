@@ -42,11 +42,45 @@ function publicFile(path, ref) {
   if (result.getResponseCode() !== 200) throw new Error('public_file_http_' + result.getResponseCode());
   return result;
 }
-function rowsFromGzip(bytes) {
-  // The collector appends one gzip member per record. Pako 2.1.0 reads all members.
-  var text = pako.ungzip(new Uint8Array(bytes.map(function(b) { return b & 255; })), {to: 'string'});
-  if (typeof text !== 'string') throw new Error('invalid_gzip');
-  return text.split('\n').filter(function(line) { return line.trim(); }).map(function(line) { return JSON.parse(line); });
+function rowsFromGzip(input) {
+  // Decode members independently. Pako 2.1.0's automatic reset fails on some
+  // concatenated members larger than its history window (real smoke regression).
+  var bytes = new Uint8Array(input.map(function(b) { return b & 255; }));
+  var offset = 0, texts = [];
+  while (offset < bytes.length) {
+    var start = offset;
+    if (start + 18 > bytes.length || bytes[start] !== 31 || bytes[start + 1] !== 139 || bytes[start + 2] !== 8)
+      throw new Error('invalid_gzip_header');
+    var flags = bytes[start + 3];
+    if (flags & 224) throw new Error('invalid_gzip_flags');
+    offset = start + 10;
+    if (flags & 4) {
+      if (offset + 2 > bytes.length) throw new Error('truncated_gzip_extra');
+      var extra = bytes[offset] + 256 * bytes[offset + 1];
+      offset += 2 + extra;
+    }
+    [8, 16].forEach(function(flag) {
+      if (flags & flag) {
+        while (offset < bytes.length && bytes[offset] !== 0) offset++;
+        offset++;
+      }
+    });
+    if (flags & 2) offset += 2;
+    if (offset >= bytes.length - 8) throw new Error('truncated_gzip_header');
+    // Raw inflate stops at the first deflate end, exposing its exact consumed size.
+    var raw = new pako.Inflate({raw: true});
+    raw.onData = function() {}; // Boundary scan only; do not retain a second body copy.
+    raw.push(bytes.subarray(offset), true);
+    if (raw.err || !raw.ended || raw.strm.next_in <= 0) throw new Error('invalid_deflate');
+    var end = offset + raw.strm.next_in + 8;
+    if (end > bytes.length) throw new Error('truncated_gzip_trailer');
+    // Fresh inflater verifies header, CRC32 and ISIZE for this complete member.
+    var text = pako.ungzip(bytes.subarray(start, end), {to: 'string'});
+    if (typeof text !== 'string') throw new Error('invalid_gzip');
+    texts.push(text);
+    offset = end;
+  }
+  return texts.join('').split('\n').filter(function(line) { return line.trim(); }).map(function(line) { return JSON.parse(line); });
 }
 function expectedByApi(config, windowId) {
   var w = config.windows[windowId];
