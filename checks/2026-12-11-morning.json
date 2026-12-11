@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "status": "checked",
+  "response_counts": {
+    "arrival": 180,
+    "position": 180,
+    "skipped": 0
+  },
+  "terminal_vehicle_ids": [
+    "110058528",
+    "110058540",
+    "110058541",
+    "110058567",
+    "110058569",
+    "110058570",
+    "110058571",
+    "110058573"
+  ],
+  "matched_vehicle_ids": [
+    "110058528",
+    "110058540",
+    "110058541",
+    "110058567",
+    "110058569",
+    "110058570",
+    "110058571"
+  ],
+  "unmatched_vehicle_ids": [
+    "110058573"
+  ],
+  "matches": [
+    {
+      "veh_id": "110058570",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T09:06:00+09:00",
+        "api_provided_at": "2026-12-11 09:05:46.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T09:06:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "01ce4fbbf22397472e6756392566ce23c9ba7ff27bd2aac36b571964cf958a81"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T09:09:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211090801",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T09:06:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 175.0,
+      "source_body_sha256": "9e971d7a255bcc67248c99953aed265883bf57908a1277fd918880d53f12604e"
+    },
+    {
+      "veh_id": "110058540",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T09:15:00+09:00",
+        "api_provided_at": "2026-12-11 09:14:55.0",
+        "predicted_travel_seconds": 86,
+        "predicted_arrival_at_kst": "2026-12-11T09:16:26+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "3a9af613606d49f6cca74a6dc47ef0d09bbe4c10ca2be847f6a5c28b9a574452"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T09:18:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211091725",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T09:15:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 94.0,
+      "source_body_sha256": "ae3f7c30c9262e04bbf6f2a1ef2d73854a4aa9df1c5063189497db57519756b3"
+    },
+    {
+      "veh_id": "110058567",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T09:29:00+09:00",
+        "api_provided_at": "2026-12-11 09:28:40.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T09:29:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "4a0e598f9699aa170ba0ea741c9f5b81afb829b203ade450222da4db42cbfb08"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T09:30:00+09:00",
+      "sect_ord": 2,
+      "position_api_data_tm": "20261211092953",
+      "stop_flag": "1",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T09:29:00+09:00"
+      },
+      "seconds_since_terminal_observation": 60.0,
+      "seconds_since_predicted_arrival": 55.0,
+      "source_body_sha256": "b82fb021ac7e23e276d7810a9b29baef61c1f3b2611ad9a9bb1708d8f67ec2a0"
+    },
+    {
+      "veh_id": "110058571",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T09:39:00+09:00",
+        "api_provided_at": "2026-12-11 09:38:53.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T09:39:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "c56b317c24909bb4d9b8c13cecea3f9304c63f127f52b81270e9d7fb9302d08b"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T09:41:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211094048",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T09:39:00+09:00"
+      },
+      "seconds_since_terminal_observation": 120.0,
+      "seconds_since_predicted_arrival": 115.0,
+      "source_body_sha256": "7e73489ed67eccb9f3a6be8be090620747027bdb2e368ee9ed9d7ffebb417f1c"
+    },
+    {
+      "veh_id": "110058528",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T09:48:00+09:00",
+        "api_provided_at": "2026-12-11 09:47:49.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T09:48:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "a6aa1b827928330f4b0f9a7c8a25527063ddf56628525dfa7744532172ded533"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T09:55:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211095439",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T09:48:00+09:00"
+      },
+      "seconds_since_terminal_observation": 420.0,
+      "seconds_since_predicted_arrival": 415.0,
+      "source_body_sha256": "8da704343a2a98c3910019e0f782c0ce34eded267dca43426ffda939aa24e41f"
+    },
+    {
+      "veh_id": "110058569",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T10:02:00+09:00",
+        "api_provided_at": "2026-12-11 10:01:56.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T10:02:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "5aa2fbf20965e85e55ad382edef3be6d44e3527e5bc7d31a56a0f83cdf539319"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T10:05:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211100416",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T10:02:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 175.0,
+      "source_body_sha256": "e064edd32d290ba8e21a81fd766d4a3e500951aa4a4dd7041dd7ebf030734538"
+    },
+    {
+      "veh_id": "110058570",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T10:06:00+09:00",
+        "api_provided_at": "2026-12-11 10:05:52.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T10:06:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "8b8a4a8f3eac326c3731e81b06c8a702934b1d8c060db672f35241db18fcabd5"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T10:07:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211100643",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T10:06:00+09:00"
+      },
+      "seconds_since_terminal_observation": 60.0,
+      "seconds_since_predicted_arrival": 55.0,
+      "source_body_sha256": "68e6e2c5c8d98f0aa4f5d145d466c1c5c06f0a327513e8ba327fdb3b6e5ed178"
+    },
+    {
+      "veh_id": "110058540",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T10:22:00+09:00",
+        "api_provided_at": "2026-12-11 10:21:50.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T10:22:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "5c95fc4ece806e0550be0f8da8090c4143778d969f33130dc2f35b18ad667f75"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T10:24:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211102347",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T10:22:00+09:00"
+      },
+      "seconds_since_terminal_observation": 120.0,
+      "seconds_since_predicted_arrival": 115.0,
+      "source_body_sha256": "cb388c963f8940f2be6431023f45d4b87751ccde77fa9bbf2571a4a563791782"
+    },
+    {
+      "veh_id": "110058567",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T10:29:00+09:00",
+        "api_provided_at": "2026-12-11 10:28:47.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T10:29:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "52ae2445daf6a59b0380b4d501e5217315659a193b040548d5dbd575ae519f1d"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T10:31:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211103023",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T10:29:00+09:00"
+      },
+      "seconds_since_terminal_observation": 120.0,
+      "seconds_since_predicted_arrival": 115.0,
+      "source_body_sha256": "d618af247e3f83457b3e2c6a9c709b04ddf3e42661dbc7700e992897a0b7b744"
+    },
+    {
+      "veh_id": "110058571",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T10:35:00+09:00",
+        "api_provided_at": "2026-12-11 10:34:57.0",
+        "predicted_travel_seconds": 39,
+        "predicted_arrival_at_kst": "2026-12-11T10:35:39+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "51a7cfc46f2b19e82c6b202d816f73e3ba61be971190a650575d57809d11ab2d"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T10:38:00+09:00",
+      "sect_ord": 2,
+      "position_api_data_tm": "20261211103744",
+      "stop_flag": "1",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T10:35:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 141.0,
+      "source_body_sha256": "c036d39dea06e53616d4fbf6f222eab6938956969c118501fa7f69d4b3a3235f"
+    },
+    {
+      "veh_id": "110058569",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T11:03:00+09:00",
+        "api_provided_at": "2026-12-11 11:02:48.0",
+        "predicted_travel_seconds": 44,
+        "predicted_arrival_at_kst": "2026-12-11T11:03:44+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "7eaf8818adbc626204066711c26cbffc5fcbf2eb70b07dd3d3fd7cf1835e9608"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T11:06:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211110505",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T11:03:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 136.0,
+      "source_body_sha256": "77e51e6fa2f1f113d86932de4ee11d8d75e5e2978ba7b89abc3065bf88db218d"
+    },
+    {
+      "veh_id": "110058541",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T11:16:00+09:00",
+        "api_provided_at": "2026-12-11 11:15:50.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T11:16:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "2837eca8f3786951c4438ae17627520d5ce14fe0ce9b0fafd35776aa64c2d48e"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T11:19:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211111800",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T11:16:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 175.0,
+      "source_body_sha256": "bedbd8b1272250babbbabcb8d30adfaf9616c6e279ecf17b1e036778f28fa9dd"
+    },
+    {
+      "veh_id": "110058540",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T11:21:00+09:00",
+        "api_provided_at": "2026-12-11 11:20:53.0",
+        "predicted_travel_seconds": 27,
+        "predicted_arrival_at_kst": "2026-12-11T11:21:27+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "b5ad774a5ad22403505cac1c90764ad8597c5b2a6081fbdae298e0c3bea2011c"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T11:23:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211112223",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T11:21:00+09:00"
+      },
+      "seconds_since_terminal_observation": 120.0,
+      "seconds_since_predicted_arrival": 93.0,
+      "source_body_sha256": "f0f1b3bf1f25692a03a2aed1c106a4590b991d55c438eba6b34fe4b4d9c81e99"
+    },
+    {
+      "veh_id": "110058571",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T11:29:00+09:00",
+        "api_provided_at": "2026-12-11 11:28:33.0",
+        "predicted_travel_seconds": 66,
+        "predicted_arrival_at_kst": "2026-12-11T11:30:06+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "300b015a9c857b238cd7e73afd8b4c9f8a510a72fd8fd3e44382a376b56c6883"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T11:32:00+09:00",
+      "sect_ord": 2,
+      "position_api_data_tm": "20261211113147",
+      "stop_flag": "1",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T11:29:00+09:00"
+      },
+      "seconds_since_terminal_observation": 180.0,
+      "seconds_since_predicted_arrival": 114.0,
+      "source_body_sha256": "18aabc80f85165c02f4f38629ad0ed1f01b4f1065cce3c24e4e0d85cab31aa8e"
+    },
+    {
+      "veh_id": "110058528",
+      "terminal_observation": {
+        "observed_at_kst": "2026-12-11T11:50:00+09:00",
+        "api_provided_at": "2026-12-11 11:49:48.0",
+        "predicted_travel_seconds": 5,
+        "predicted_arrival_at_kst": "2026-12-11T11:50:05+09:00",
+        "arrival_message": "곧 도착",
+        "source_body_sha256": "7d1dbf874fa69e72d7f8e0d3a7ead580a278538ec3b54ab11f035d8d7a65b910"
+      },
+      "first_origin_observed_at_kst": "2026-12-11T11:51:00+09:00",
+      "sect_ord": 1,
+      "position_api_data_tm": "20261211115034",
+      "stop_flag": "0",
+      "previous_position": {
+        "section": "41",
+        "observed_at_kst": "2026-12-11T11:50:00+09:00"
+      },
+      "seconds_since_terminal_observation": 60.0,
+      "seconds_since_predicted_arrival": 55.0,
+      "source_body_sha256": "364ccd595fea840076149d5fe54943f7f0070bf8b8f5a414ab527d4bf0078e21"
+    }
+  ],
+  "interpretation": "Observation matches only. Forecast arrival is not actual arrival; gaps and API latency remain. These differences are not measured waiting times. No match does not prove absence.",
+  "source_file": "data/2026-12-11.jsonl.gz",
+  "window_id": "morning"
+}
