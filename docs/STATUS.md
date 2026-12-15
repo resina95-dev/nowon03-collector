@@ -430,3 +430,17 @@ B의 근거: [Workers Cron](https://developers.cloudflare.com/workers/configurat
 
 **추정:** 없음. 호출 시각은 외부 입력이며 GitHub가 검증한 예약 시각이 아니다.
 **미확인:** 이 기록을 생성하는 시점에는 이후 커밋·push 성공과 이메일 배달을 확인하지 않았다. 외부 감시기가 저장소 파일을 별도로 검사한다.
+
+
+<!-- window-run:49421688092 -->
+### 2026-12-15 morning 실행 기록
+
+**확인된 사실(근거):** [실행 49421688092](https://github.com/resina95-dev/nowon03-collector/actions/runs/49421688092), 원본 `data/2026-12-15.jsonl.gz`, 집계 `checks/2026-12-15-morning-run-49421688092.json`.
+
+- 외부 호출 시각(전달받은 값): 2026-12-15T08:40:29+09:00; 호출 차수: first
+- 수집기 실행 시각: 2026-12-15T08:40:42+09:00; 실제 수집 시작: 2026-12-15T09:00:00+09:00
+- 응답 레코드: `{"nowon03_position": 180, "nowon03_arrival": 180}`; API 상태: `{"nowon03_arrival": {"ok": 180, "api_error": 0, "transport_error": 0, "unknown": 0}, "nowon03_position": {"ok": 180, "api_error": 0, "transport_error": 0, "unknown": 0}}`
+- 종료 이유: completed; 당일 파일 크기: 1,229,908 B (해당 창만의 크기가 아님).
+
+**추정:** 없음. 호출 시각은 외부 입력이며 GitHub가 검증한 예약 시각이 아니다.
+**미확인:** 이 기록을 생성하는 시점에는 이후 커밋·push 성공과 이메일 배달을 확인하지 않았다. 외부 감시기가 저장소 파일을 별도로 검사한다.
