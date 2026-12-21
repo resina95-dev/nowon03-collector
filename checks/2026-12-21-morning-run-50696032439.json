@@ -1,0 +1,29 @@
+{
+  "run_id": "50696032439",
+  "window_date": "2026-12-21",
+  "window_id": "morning",
+  "dispatcher_call_kst": "2026-12-21T08:40:28+09:00",
+  "scheduler_slot": "first",
+  "collector_launched_at_kst": "2026-12-21T08:40:48+09:00",
+  "collection_start_kst": "2026-12-21T09:00:00+09:00",
+  "response_counts": {
+    "nowon03_position": 180,
+    "nowon03_arrival": 180
+  },
+  "api_response_counts": {
+    "nowon03_arrival": {
+      "ok": 180,
+      "api_error": 0,
+      "transport_error": 0,
+      "unknown": 0
+    },
+    "nowon03_position": {
+      "ok": 180,
+      "api_error": 0,
+      "transport_error": 0,
+      "unknown": 0
+    }
+  },
+  "run_end_reason": "completed",
+  "file_bytes": 1230087
+}
