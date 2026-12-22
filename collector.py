@@ -343,6 +343,16 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                  intervals_seconds=periods, daily_planned_calls=plan['bucket_calls'],
                  daily_calls_by_service=plan['service_calls'], window_planned_calls=plan['window_calls'].get(window_id, {}),
                  github_run_id=os.environ.get('GITHUB_RUN_ID'), github_run_attempt=os.environ.get('GITHUB_RUN_ATTEMPT'))
+    publisher = None
+    if (mode == 'collect' and os.environ.get('GITHUB_ACTIONS') == 'true'
+            and os.environ.get('GITHUB_WORKFLOW') == 'Transit collector'
+            and os.environ.get('GITHUB_REF') == 'refs/heads/main'
+            and os.environ.get('GITHUB_REPOSITORY') == 'resina95-dev/nowon03-collector'):
+        try:
+            from live_feed import Publisher
+            publisher = Publisher()
+        except Exception:
+            print('::warning::Feed unavailable. Continuing raw collection.', flush=True)
     reason, failures, calls, total_errors = "completed", 0, 0, 0
     health_counts = {t.name: dict(ok=0, api_error=0, transport_error=0, unknown=0) for t in items}
     try:
@@ -369,6 +379,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                 sleeper(min(1, max(0, (min(due.values()) - current).total_seconds())))
                 continue
             timeout = min(10, max(0.1, (end - current).total_seconds() - 1)) if mode == "collect" else 10
+            saved = []
             with ThreadPoolExecutor(max_workers=len(batch)) as pool:
                 futures = {pool.submit(request, t, keys[t.service], run_id, timeout): t for t in batch}
                 for future in as_completed(futures):
@@ -379,6 +390,7 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                         record.update(body=None, body_sha256=None, error="secret_reflected_body_withheld")
                     health_counts[target.name][response_health(record)] += 1
                     writer.write(record)
+                    saved.append(record)
                     calls += 1
                     total_errors += bool(record["error"])
                     failures = failures + 1 if record["error"] else 0
@@ -386,6 +398,12 @@ def collect(config, mode, output, clock=now, sleeper=time.sleep, request=fetch, 
                     if failures >= 10:
                         reason = "ten_consecutive_failures"
                     due[target.name] = next_slot(start, clock(), periods[target.name])
+            # Only derive the view after both unmodified bodies are safely on disk.
+            if publisher:
+                try:
+                    publisher.publish(saved)
+                except Exception:
+                    print('::warning::Feed update failed. Continuing raw collection.', flush=True)
             print(json.dumps(dict(event='collection_progress', window_id=window_id,
                                   collected_at_kst=stamp(clock()), calls=calls,
                                   api_response_counts=health_counts)), flush=True)
