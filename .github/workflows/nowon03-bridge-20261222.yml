@@ -1,0 +1,70 @@
+name: Nowon03 temporary live feed 2026-12-22
+on:
+  push:
+    branches: [nowon03-bridge-20261222]
+permissions:
+  contents: write
+concurrency:
+  group: nowon03-bridge-20261222
+  cancel-in-progress: false
+jobs:
+  feed:
+    if: github.run_attempt == 1 && github.event.created == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Send current observations only until 21 KST
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: |
+          python -u - <<'PY'
+          import json, os, time
+          from datetime import datetime
+          from concurrent.futures import ThreadPoolExecutor
+          from collector import KST, now, targets, daily_plan, key_for, fetch, raw_body, secret_in_body
+          from live_feed import Publisher
+          
+          end = datetime(2026,12,22,21,0,tzinfo=KST)
+          start = now()
+          if not end.replace(hour=18, minute=26) <= start < end:
+              raise SystemExit("Outside temporary window")
+          config = json.load(open("config.json"))
+          items = targets(config, "collect")
+          if sorted(t.service for t in items) != ["bus_arrival", "bus_position"]:
+              raise SystemExit("Unexpected API selection")
+          bucket = "core_bus_combined"
+          quota = config["quota_buckets"][bucket]
+          regular = daily_plan(items, config)["bucket_calls"][bucket]
+          budget = min(70,(quota["daily_limit"]-quota["reserve"]-regular)//2)
+          key = key_for("bus_position")
+          os.environ.pop("DATA_GO_KR_SERVICE_KEY", None)
+          pub = Publisher()
+          errors = 0
+          for n in range(budget):
+              due = start.timestamp() + (0 if not n else 60 + (n-1)*135)
+              if due >= end.timestamp():
+                  break
+              time.sleep(max(0,due-time.time()))
+              remaining = end.timestamp()-time.time()
+              if remaining < 2:
+                  break
+              records = []
+              with ThreadPoolExecutor(max_workers=2) as pool:
+                  results = [pool.submit(fetch, t, key, "bridge", min(10,remaining-1)) for t in items]
+                  for future in results:
+                      r = future.result()
+                      if not secret_in_body(raw_body(r),[key]):
+                          records.append(r)
+                      errors = errors+1 if r["error"] else 0
+              try:
+                  pub.publish(records)
+                  print(now().isoformat(), "published", n+1, "timestamps", pub.feed.p_at, pub.feed.a_at, flush=True)
+              except Exception as e:
+                  print("::warning::Publish failed",type(e).__name__,flush=True)
+              if errors >= 10:
+                  raise SystemExit("Ten request failures")
+          PY
