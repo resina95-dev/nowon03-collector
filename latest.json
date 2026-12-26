@@ -1,1 +1,1 @@
-{"version":1,"positionAt":1798284180,"arrivalAt":1798284180,"buses":[{"ord":23,"updated":1798284170,"since":1798283880,"between":false},{"ord":31,"updated":1798284170,"since":1798284060,"between":true}],"disappeared":[],"arrivals":[]}
+{"version":1,"positionAt":1798284240,"arrivalAt":1798284240,"buses":[{"ord":23,"updated":1798284230,"since":1798283880,"between":true},{"ord":32,"updated":1798284230,"since":1798284240,"between":true}],"disappeared":[],"arrivals":[{"seconds":336,"atStop":false}]}
