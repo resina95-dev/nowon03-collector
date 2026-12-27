@@ -1,0 +1,50 @@
+{
+  "schema_version": 2,
+  "window_id": "evening",
+  "status": "insufficient_data",
+  "scope": "All Nowon03 sections, with a separate user-specified Bungeobang section report when configured.",
+  "polling_interval_seconds": 60,
+  "position_responses": 5,
+  "failed_responses": 5,
+  "invalid_source_timestamps": 0,
+  "observation_gaps": 0,
+  "timestamp_summary": {
+    "pairs": 0,
+    "states": {},
+    "positive_delta_count": 0,
+    "minimum_positive_seconds": null,
+    "median_positive_seconds": null,
+    "positive_delta_histogram": {}
+  },
+  "timestamp_pairs": [],
+  "same_section_pairs": [],
+  "interpretation": "These are observed dataTm increments under sampled polling, not an identified source refresh period. Same section is not proof of stopping; stopFlag is not used.",
+  "bungeobang": {
+    "station_id": "110900138",
+    "name": "붕어방",
+    "sect_ords": [
+      "13",
+      "29"
+    ],
+    "mapping_source": "User-specified position sectOrd 13/29; arrival API independently corroborates station stId and staOrd 13/29 in saved samples",
+    "station_evidence": {
+      "source_file": "samples/2026-12-09.jsonl.gz",
+      "collected_at_kst": "2026-12-09T14:23:00+09:00",
+      "body_sha256": "723fc60b1ef96c6434a2545d0afbd92e6d8c416fa0cb726a76716a282a604edd",
+      "arrival_sta_ords": [
+        13,
+        29
+      ],
+      "ars_id": "11935"
+    },
+    "status": "no_target_observations",
+    "by_sect_ord": {
+      "13": {},
+      "29": {}
+    },
+    "episodes": [],
+    "interpretation": "Observed span is last minus first sampled sighting, not measured physical dwell time. Single samples have zero observed span. Censoring, dataTm states and gaps remain explicit. Numeric order direction is not geographic direction; decreases may include route wrap. stopFlag is not used."
+  },
+  "source_file": "data/2026-12-27.jsonl.gz",
+  "report_file": "checks/2026-12-27-evening.json"
+}
